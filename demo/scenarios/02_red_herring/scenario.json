@@ -1,0 +1,7 @@
+{
+ "id": "02_red_herring",
+ "title": "Checkout error rate spike",
+ "alert_time": "2026-11-18T14:05:00Z",
+ "service": "checkout",
+ "text": "ALERT: checkout error rate above 5% for 2m (current 15.2%). Investigate."
+}

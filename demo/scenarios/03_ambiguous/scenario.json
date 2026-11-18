@@ -1,0 +1,7 @@
+{
+ "id": "03_ambiguous",
+ "title": "Intermittent checkout errors",
+ "alert_time": "2026-11-18T14:07:00Z",
+ "service": "checkout",
+ "text": "ALERT: checkout error rate above 5% in 3 of the last 5 minutes (current 6.4%). Investigate."
+}

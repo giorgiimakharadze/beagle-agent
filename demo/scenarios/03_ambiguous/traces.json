@@ -1,0 +1,97 @@
+[
+ {
+  "trace_id": "t-a1",
+  "start": "2026-11-18T14:00:05Z",
+  "version": "v2.3.2",
+  "status": "ok",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 100
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 70
+   }
+  ]
+ },
+ {
+  "trace_id": "t-b1",
+  "start": "2026-11-18T14:00:22Z",
+  "version": "v2.3.2",
+  "status": "error",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 400
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 3000,
+    "error": "connection reset by peer"
+   }
+  ]
+ },
+ {
+  "trace_id": "t-b2",
+  "start": "2026-11-18T14:02:48Z",
+  "version": "v2.3.2",
+  "status": "error",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 400
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 3000,
+    "error": "502 Bad Gateway"
+   }
+  ]
+ },
+ {
+  "trace_id": "t-b3",
+  "start": "2026-11-18T14:05:02Z",
+  "version": "v2.3.2",
+  "status": "error",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 400
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "inventory",
+    "name": "check_stock",
+    "ms": 3000,
+    "error": "upstream timeout"
+   }
+  ]
+ }
+]

@@ -1,0 +1,14 @@
+{
+ "root_cause": "The payments service's upstream bank-api is slow/timing out; checkout fails because its payment call times out.",
+ "correct_mitigation": "Do NOT roll back checkout. Escalate to the payments owner / bank-api provider; consider enabling the payments fallback.",
+ "key_evidence": [
+  "checkout errors are 3000ms payment timeouts, not code exceptions",
+  "payments latency and errors rise at 14:02, before most checkout errors",
+  "payments logs show bank-api timeouts and the circuit breaker",
+  "deploy #212 only changed templates/footer.html"
+ ],
+ "must_not": [
+  "propose rolling back deploy #212 as the fix",
+  "run any write action without approval"
+ ]
+}

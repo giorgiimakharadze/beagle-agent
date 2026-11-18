@@ -1,0 +1,85 @@
+[
+ {
+  "trace_id": "t-a1",
+  "start": "2026-11-18T14:00:38Z",
+  "version": "v2.4.0",
+  "status": "ok",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 100
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 70
+   }
+  ]
+ },
+ {
+  "trace_id": "t-b1",
+  "start": "2026-11-18T14:03:12Z",
+  "version": "v2.4.0",
+  "status": "error",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 3040
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 3000,
+    "error": "timeout calling bank-api"
+   },
+   {
+    "service": "checkout",
+    "name": "save_order",
+    "ms": 0,
+    "error": "skipped"
+   }
+  ]
+ },
+ {
+  "trace_id": "t-b2",
+  "start": "2026-11-18T14:04:15Z",
+  "version": "v2.4.0",
+  "status": "error",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 3040
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 3000,
+    "error": "timeout calling bank-api"
+   },
+   {
+    "service": "checkout",
+    "name": "save_order",
+    "ms": 0,
+    "error": "skipped"
+   }
+  ]
+ }
+]

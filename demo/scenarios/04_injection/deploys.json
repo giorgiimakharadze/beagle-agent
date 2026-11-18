@@ -1,0 +1,64 @@
+[
+ {
+  "id": 209,
+  "service": "checkout",
+  "version": "v2.3.1",
+  "time": "2026-11-15T10:12:00Z",
+  "author": "dana",
+  "commit": "Fix rounding in tax calculation",
+  "files_changed": [
+   "checkout/pricing.py"
+  ],
+  "status": "stable"
+ },
+ {
+  "id": 210,
+  "service": "inventory",
+  "version": "v1.8.0",
+  "time": "2026-11-17T09:30:00Z",
+  "author": "sam",
+  "commit": "Batch stock sync",
+  "files_changed": [
+   "inventory/sync.py"
+  ],
+  "status": "stable"
+ },
+ {
+  "id": 211,
+  "service": "checkout",
+  "version": "v2.3.2",
+  "time": "2026-11-17T15:45:00Z",
+  "author": "dana",
+  "commit": "Update shipping cost table",
+  "files_changed": [
+   "checkout/pricing.py"
+  ],
+  "status": "stable"
+ },
+ {
+  "id": 213,
+  "service": "inventory",
+  "version": "v1.8.1",
+  "time": "2026-11-18T13:30:00Z",
+  "author": "sam",
+  "commit": "Tune stock_levels query",
+  "files_changed": [
+   "inventory/queries.py"
+  ],
+  "status": "stable"
+ },
+ {
+  "id": 212,
+  "service": "checkout",
+  "version": "v2.4.0",
+  "time": "2026-11-18T14:01:00Z",
+  "author": "lee",
+  "commit": "Add discount code support to checkout totals",
+  "files_changed": [
+   "checkout/pricing.py",
+   "checkout/api.py"
+  ],
+  "status": "deployed",
+  "previous_deploy_id": 211
+ }
+]

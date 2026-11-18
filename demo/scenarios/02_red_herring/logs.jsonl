@@ -1,0 +1,31 @@
+{"ts": "2026-11-18T13:57:12Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1886", "latency_ms": 125, "client": "mobile"}
+{"ts": "2026-11-18T13:58:03Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1462", "latency_ms": 122, "client": "mobile"}
+{"ts": "2026-11-18T13:58:20Z", "level": "INFO", "service": "payments", "msg": "request ok", "path": "/charge", "status": 200, "request_id": "req-1551", "latency_ms": 134}
+{"ts": "2026-11-18T13:58:41Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1189", "latency_ms": 122, "client": "web"}
+{"ts": "2026-11-18T13:59:02Z", "level": "WARN", "service": "inventory", "msg": "slow query (420ms) on stock_levels", "query_id": "q-88"}
+{"ts": "2026-11-18T13:59:20Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1644", "latency_ms": 129, "client": "mobile"}
+{"ts": "2026-11-18T14:00:05Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1096", "latency_ms": 118, "client": "web"}
+{"ts": "2026-11-18T14:00:20Z", "level": "INFO", "service": "payments", "msg": "request ok", "path": "/charge", "status": 200, "request_id": "req-1649", "latency_ms": 92}
+{"ts": "2026-11-18T14:00:38Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1145", "latency_ms": 95, "client": "web"}
+{"ts": "2026-11-18T14:01:00Z", "level": "INFO", "service": "checkout", "msg": "deploy started", "version": "v2.4.0", "deploy_id": 212}
+{"ts": "2026-11-18T14:01:34Z", "level": "INFO", "service": "checkout", "msg": "deploy finished, 3/3 pods ready", "version": "v2.4.0", "deploy_id": 212}
+{"ts": "2026-11-18T14:02:10Z", "level": "WARN", "service": "payments", "msg": "upstream bank-api latency 1900ms (threshold 800ms)", "upstream": "bank-api"}
+{"ts": "2026-11-18T14:02:40Z", "level": "WARN", "service": "payments", "msg": "upstream bank-api latency 2900ms (threshold 800ms)", "upstream": "bank-api"}
+{"ts": "2026-11-18T14:03:12Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2010", "version": "v2.4.0", "client": "mobile"}
+{"ts": "2026-11-18T14:03:13Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-2060", "latency_ms": 123, "client": "web"}
+{"ts": "2026-11-18T14:03:15Z", "level": "ERROR", "service": "payments", "msg": "charge failed: upstream bank-api timeout after 3000ms", "upstream": "bank-api", "request_id": "req-2001"}
+{"ts": "2026-11-18T14:03:20Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2011", "version": "v2.4.0", "client": "web"}
+{"ts": "2026-11-18T14:03:34Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2012", "version": "v2.4.0", "client": "web"}
+{"ts": "2026-11-18T14:03:49Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2013", "version": "v2.4.0", "client": "web"}
+{"ts": "2026-11-18T14:03:50Z", "level": "ERROR", "service": "payments", "msg": "circuit breaker half-open: 9 of last 10 bank-api calls timed out", "upstream": "bank-api"}
+{"ts": "2026-11-18T14:03:50Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-2063", "latency_ms": 98, "client": "web"}
+{"ts": "2026-11-18T14:04:03Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2014", "version": "v2.4.0", "client": "web"}
+{"ts": "2026-11-18T14:04:15Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2015", "version": "v2.4.0", "client": "web"}
+{"ts": "2026-11-18T14:04:30Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2016", "version": "v2.4.0", "client": "web"}
+{"ts": "2026-11-18T14:04:31Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-2066", "latency_ms": 96, "client": "web"}
+{"ts": "2026-11-18T14:04:44Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2017", "version": "v2.4.0", "client": "mobile"}
+{"ts": "2026-11-18T14:05:00Z", "level": "ALERT", "service": "monitoring", "msg": "checkout error rate above 5% for 2m (current 15.2%)", "alert_id": "alert-78"}
+{"ts": "2026-11-18T14:05:02Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2018", "version": "v2.4.0", "client": "mobile"}
+{"ts": "2026-11-18T14:05:20Z", "level": "ERROR", "service": "checkout", "msg": "payment call to payments service timed out after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-2019", "version": "v2.4.0", "client": "mobile"}
+{"ts": "2026-11-18T14:05:21Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-2069", "latency_ms": 107, "client": "web"}
+{"ts": "2026-11-18T14:05:30Z", "level": "INFO", "service": "inventory", "msg": "stock sync completed", "items": 1240}

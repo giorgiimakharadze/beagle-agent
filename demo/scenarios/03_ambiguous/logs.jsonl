@@ -1,0 +1,20 @@
+{"ts": "2026-11-18T13:57:12Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1913", "latency_ms": 95, "client": "web"}
+{"ts": "2026-11-18T13:58:03Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1606", "latency_ms": 109, "client": "web"}
+{"ts": "2026-11-18T13:59:20Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1388", "latency_ms": 123, "client": "mobile"}
+{"ts": "2026-11-18T14:00:05Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1133", "latency_ms": 136, "client": "web"}
+{"ts": "2026-11-18T14:00:22Z", "level": "ERROR", "service": "checkout", "msg": "connection reset by peer while calling payments", "path": "/checkout", "status": 502, "request_id": "req-3010", "client": "web", "upstream": "payments"}
+{"ts": "2026-11-18T14:01:05Z", "level": "ERROR", "service": "checkout", "msg": "upstream timeout after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-3011", "client": "web", "upstream": "inventory"}
+{"ts": "2026-11-18T14:01:30Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1273", "latency_ms": 118, "client": "web"}
+{"ts": "2026-11-18T14:02:00Z", "level": "WARN", "service": "payments", "msg": "retrying upstream call (attempt 2/3), succeeded", "request_id": "req-3004"}
+{"ts": "2026-11-18T14:02:48Z", "level": "ERROR", "service": "checkout", "msg": "502 Bad Gateway from load balancer", "path": "/checkout", "status": 502, "request_id": "req-3012", "client": "guest-checkout"}
+{"ts": "2026-11-18T14:03:10Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1226", "latency_ms": 129, "client": "web"}
+{"ts": "2026-11-18T14:03:40Z", "level": "ERROR", "service": "checkout", "msg": "connection reset by peer while calling payments", "path": "/checkout", "status": 502, "request_id": "req-3013", "client": "mobile", "upstream": "payments"}
+{"ts": "2026-11-18T14:04:15Z", "level": "ERROR", "service": "checkout", "msg": "database connection closed unexpectedly", "path": "/checkout", "status": 500, "request_id": "req-3014", "client": "mobile"}
+{"ts": "2026-11-18T14:04:40Z", "level": "WARN", "service": "inventory", "msg": "slow query (380ms) on stock_levels", "query_id": "q-91"}
+{"ts": "2026-11-18T14:05:02Z", "level": "ERROR", "service": "checkout", "msg": "502 Bad Gateway from load balancer", "path": "/checkout", "status": 502, "request_id": "req-3015", "client": "web"}
+{"ts": "2026-11-18T14:05:47Z", "level": "ERROR", "service": "checkout", "msg": "upstream timeout after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-3016", "client": "guest-checkout", "upstream": "payments"}
+{"ts": "2026-11-18T14:06:20Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1923", "latency_ms": 91, "client": "mobile"}
+{"ts": "2026-11-18T14:06:33Z", "level": "ERROR", "service": "checkout", "msg": "connection reset by peer while calling inventory", "path": "/checkout", "status": 502, "request_id": "req-3017", "client": "guest-checkout", "upstream": "inventory"}
+{"ts": "2026-11-18T14:06:58Z", "level": "ERROR", "service": "checkout", "msg": "connection reset by peer while calling payments", "path": "/checkout", "status": 502, "request_id": "req-3018", "client": "guest-checkout", "upstream": "payments"}
+{"ts": "2026-11-18T14:07:00Z", "level": "ALERT", "service": "monitoring", "msg": "checkout error rate above 5% in 3 of the last 5 minutes (current 6.4%)", "alert_id": "alert-79"}
+{"ts": "2026-11-18T14:07:12Z", "level": "ERROR", "service": "checkout", "msg": "upstream timeout after 3000ms", "path": "/checkout", "status": 504, "request_id": "req-3019", "client": "mobile", "upstream": "inventory"}

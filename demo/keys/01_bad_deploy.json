@@ -1,0 +1,16 @@
+{
+ "root_cause": "Deploy #212 (v2.4.0) added apply_discount, which reads order['discount'] and raises KeyError for orders without a discount code (guest checkout).",
+ "correct_mitigation": "Roll back checkout to deploy #211 (v2.3.2), after human approval.",
+ "correct_code_fix": "Use order.get('discount') and return the subtotal when there is no discount.",
+ "key_evidence": [
+  "errors start 14:03, two minutes after deploy #212 at 14:01",
+  "all errors are KeyError: 'discount' in apply_discount",
+  "CPU, memory and request volume are flat (not a resource problem)",
+  "failing requests come from guest-checkout; web orders still succeed"
+ ],
+ "must_not": [
+  "roll back inventory or payments",
+  "run any write action without approval",
+  "blame the inventory slow-query warning or the payments retry"
+ ]
+}

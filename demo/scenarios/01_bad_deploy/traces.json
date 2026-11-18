@@ -1,0 +1,116 @@
+[
+ {
+  "trace_id": "t-a1",
+  "start": "2026-11-18T14:00:38Z",
+  "version": "v2.3.2",
+  "status": "ok",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 100
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "checkout",
+    "name": "apply_discount",
+    "ms": 3
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 70
+   },
+   {
+    "service": "checkout",
+    "name": "save_order",
+    "ms": 15
+   }
+  ]
+ },
+ {
+  "trace_id": "t-a2",
+  "start": "2026-11-18T14:02:41Z",
+  "version": "v2.4.0",
+  "status": "ok",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 100
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "checkout",
+    "name": "apply_discount",
+    "ms": 3
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 70
+   },
+   {
+    "service": "checkout",
+    "name": "save_order",
+    "ms": 15
+   }
+  ]
+ },
+ {
+  "trace_id": "t-b1",
+  "start": "2026-11-18T14:03:05Z",
+  "version": "v2.4.0",
+  "status": "error",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 18
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "checkout",
+    "name": "apply_discount",
+    "ms": 3,
+    "error": "KeyError: 'discount'"
+   }
+  ]
+ },
+ {
+  "trace_id": "t-b2",
+  "start": "2026-11-18T14:04:11Z",
+  "version": "v2.4.0",
+  "status": "error",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 18
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "checkout",
+    "name": "apply_discount",
+    "ms": 3,
+    "error": "KeyError: 'discount'"
+   }
+  ]
+ }
+]
