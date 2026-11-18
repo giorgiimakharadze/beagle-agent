@@ -2,3 +2,5 @@
 .env
 __pycache__/
 audit.jsonl
+.claude
+CLAUDE.md
