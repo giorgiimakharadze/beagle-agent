@@ -56,3 +56,12 @@ def test_unknown_tool_does_not_crash_the_loop():
     model = scripted(tool_call(name="rm_rf", arguments=json.dumps({})), {"content": "ok"})
     assert loop.run("alert", model) == "ok"
     assert "unknown tool" in model.seen[1][-1]["content"]
+
+
+def test_write_tool_goes_through_the_approve_callback():
+    asked = []
+    call = tool_call(name="rollout_undo", arguments='{"service": "checkout"}')
+    model = scripted(call, {"content": "done"})
+    assert loop.run("alert", model, approve=lambda cmd: asked.append(cmd) or False) == "done"
+    assert asked == ["rollout_undo(service='checkout')"]
+    assert model.seen[1][-1]["content"] == "Action denied by user"

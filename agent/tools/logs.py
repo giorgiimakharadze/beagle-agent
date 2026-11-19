@@ -19,7 +19,7 @@ def search_logs(query: str = "", level: str = "", service: str = "",
     rows = load_logs()
     now = reference_time()
     limit = max(1, min(int(limit), 20))
-    q = (query or "").strip().lower()
+    words = (query or "").lower().split()  # every word must appear somewhere in the line, in any order
 
     matched = []
     for r in rows:
@@ -29,7 +29,7 @@ def search_logs(query: str = "", level: str = "", service: str = "",
             continue
         if minutes is not None and (now - parse_ts(r["ts"])).total_seconds() > int(minutes) * 60:
             continue
-        if q and q not in " ".join(str(v) for v in r.values()).lower():
+        if words and not all(w in " ".join(str(v) for v in r.values()).lower() for w in words):
             continue
         matched.append(r)
 

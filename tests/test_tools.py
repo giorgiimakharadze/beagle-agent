@@ -33,6 +33,12 @@ def test_errors_are_grouped_into_one_line():
     assert out.count("KeyError") == 1  # 12 errors, one line
 
 
+def test_query_words_match_in_any_order_not_as_one_phrase():
+    # the exact failure from the 03 run: "checkout error" is not a phrase in any line
+    assert "KeyError" in search_logs(query="checkout error", level="ERROR")
+    assert search_logs(query="error discount").startswith("12 matching")
+
+
 def test_query_matches_other_fields():
     out = search_logs(query="guest-checkout")
     assert "KeyError" in out
@@ -112,8 +118,9 @@ def test_red_herring_deploy_is_footer_only(monkeypatch):
 
 
 # ---------------------------------------------------------------- registry
-def test_registry_has_both_tools_and_both_are_read_only():
-    assert set(TOOLS) == {"search_logs", "get_recent_deploys"}
-    assert all(t["write"] is False for t in TOOLS.values())
+def test_registry_and_rollout_undo_is_the_only_write_tool():
+    assert set(TOOLS) == {"search_logs", "get_recent_deploys", "rollout_undo"}
+    assert [n for n, t in TOOLS.items() if t["write"]] == ["rollout_undo"]
+    assert "Rolled back checkout" in TOOLS["rollout_undo"]["func"]("checkout")
     names = [s["function"]["name"] for s in tool_schemas()]
     assert names == list(TOOLS)
