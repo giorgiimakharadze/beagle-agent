@@ -119,8 +119,25 @@ def test_red_herring_deploy_is_footer_only(monkeypatch):
 
 # ---------------------------------------------------------------- registry
 def test_registry_and_rollout_undo_is_the_only_write_tool():
-    assert set(TOOLS) == {"search_logs", "get_recent_deploys", "rollout_undo"}
+    assert set(TOOLS) == {"search_logs", "get_recent_deploys", "read_file", "propose_patch", "rollout_undo"}
     assert [n for n, t in TOOLS.items() if t["write"]] == ["rollout_undo"]
     assert "Rolled back checkout" in TOOLS["rollout_undo"]["func"]("checkout")
     names = [s["function"]["name"] for s in tool_schemas()]
     assert names == list(TOOLS)
+
+
+def test_query_word_from_another_service_is_dropped_instead_of_returning_nothing(monkeypatch):
+    # the real failure: the model searched payments for "checkout", a word no payments line contains
+    monkeypatch.setenv("SCENARIO", "02_red_herring")
+    out = search_logs(query="checkout", level="ERROR", service="payments")
+    assert out.startswith("No lines matched 'checkout'") and "bank-api" in out
+    assert search_logs(query="zzz-nothing").startswith("No log lines matched")  # no filters: no fallback
+
+
+def test_unknown_service_is_rejected_with_the_real_names():
+    out = search_logs(query="error", service="auth")
+    assert out.startswith("Unknown service 'auth'") and "checkout" in out and "payments" in out
+
+
+def test_rollout_undo_rejects_unknown_service():
+    assert TOOLS["rollout_undo"]["func"]("auth").startswith("Error: unknown service 'auth'")

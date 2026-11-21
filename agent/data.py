@@ -36,3 +36,16 @@ def reference_time() -> datetime:
     """'Now' for the demo = the newest log timestamp (the data is a frozen snapshot)."""
     rows = load_logs()
     return max(parse_ts(r["ts"]) for r in rows)
+
+
+def source_path(rel: str) -> Path:
+    """A file under the active scenario's source/ folder, and nothing outside it."""
+    base = (config.scenario_dir() / "source").resolve()
+    if not base.is_dir():
+        raise FileNotFoundError("This scenario has no source code.")
+    path = (base / rel).resolve()
+    if not path.is_relative_to(base):
+        raise ValueError(f"Access to '{rel}' is not allowed")
+    if not path.is_file():
+        raise FileNotFoundError(f"No such file: {rel}")
+    return path

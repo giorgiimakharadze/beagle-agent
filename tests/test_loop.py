@@ -65,3 +65,63 @@ def test_write_tool_goes_through_the_approve_callback():
     assert loop.run("alert", model, approve=lambda cmd: asked.append(cmd) or False) == "done"
     assert asked == ["rollout_undo(service='checkout')"]
     assert model.seen[1][-1]["content"] == "Action denied by user"
+
+
+def test_a_proposed_rollback_goes_through_the_gate_with_the_service_the_model_names():
+    asked = []
+    answer = "Root cause: #212. Proposed action: Roll back checkout to #211."
+    model = scripted({"content": answer}, {"content": "checkout"})
+    assert loop.run("alert", model, approve=lambda cmd: asked.append(cmd) or False) == answer
+    assert asked == ["rollout_undo(service='checkout')"]
+    assert "one word" in model.seen[1][-1]["content"]
+
+
+def test_no_gate_call_when_the_service_reply_is_not_a_known_service():
+    answer = "Proposed action: Roll back the last deploy."
+    model = scripted({"content": answer}, {"content": "I am not sure"})
+    loop.run("alert", model, approve=lambda cmd: pytest.fail("gate must not be asked"))
+
+
+def test_no_forced_call_when_the_answer_does_not_propose_a_rollback():
+    model = scripted({"content": "Root cause: payments. Proposed action: Do not roll back checkout. Escalate."})
+    loop.run("alert", model, approve=lambda cmd: pytest.fail("gate must not be asked"))
+    assert len(model.seen) == 1
+
+
+def test_after_reading_a_file_the_loop_asks_for_the_line_and_proposes_the_patch(monkeypatch):
+    calls = []
+    real = loop.dispatch
+    monkeypatch.setattr(loop, "dispatch", lambda name, args, approve: calls.append((name, args)) or real(name, args, approve))
+    read = tool_call(name="read_file", arguments='{"path": "checkout/pricing.py"}')
+    model = scripted(read, {"content": "Root cause: #212"}, {"content": "Line 25."}, {"content": '`25:     discount = order.get("discount")`'})
+    assert loop.run("alert", model) == "Root cause: #212"
+    assert calls[-1] == ("propose_patch", {"path": "checkout/pricing.py", "line": 25, "new": '    discount = order.get("discount")'})
+
+
+def test_no_patch_question_when_no_file_was_read_or_no_line_number_comes_back():
+    model = scripted({"content": "Root cause: payments"})
+    loop.run("alert", model)
+    assert len(model.seen) == 1
+    read = tool_call(name="read_file", arguments='{"path": "checkout/pricing.py"}')
+    model = scripted(read, {"content": "done"}, {"content": "no idea"})
+    assert loop.run("alert", model) == "done"
+    assert len(model.seen) == 3  # no third question
+
+
+def test_brackets_in_tool_output_are_shown_and_do_not_crash_the_printer(monkeypatch):
+    monkeypatch.setattr(loop, "dispatch", lambda name, args, approve: "ERROR [status=500, stack=pricing.py:25] [/oops]")
+    model = scripted(tool_call(), {"content": "done [/x]"})
+    with loop.console.capture() as shown:
+        assert loop.run("alert", model) == "done [/x]"
+    assert "[status=500, stack=pricing.py:25] [/oops]" in shown.get()
+
+
+def test_a_failing_follow_up_does_not_lose_the_final_answer():
+    replies = iter([{"content": "Proposed action: Roll back checkout."}])
+
+    def model(messages):
+        try:
+            return next(replies)
+        except StopIteration:
+            raise RuntimeError("context overflow")
+    assert loop.run("alert", model) == "Proposed action: Roll back checkout."

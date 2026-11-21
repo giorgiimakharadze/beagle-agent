@@ -21,18 +21,21 @@ def search_logs(query: str = "", level: str = "", service: str = "",
     limit = max(1, min(int(limit), 20))
     words = (query or "").lower().split()  # every word must appear somewhere in the line, in any order
 
-    matched = []
-    for r in rows:
-        if level and r["level"].lower() != level.strip().lower():
-            continue
-        if service and r["service"].lower() != service.strip().lower():
-            continue
-        if minutes is not None and (now - parse_ts(r["ts"])).total_seconds() > int(minutes) * 60:
-            continue
-        if words and not all(w in " ".join(str(v) for v in r.values()).lower() for w in words):
-            continue
-        matched.append(r)
+    known = {r["service"].lower() for r in rows}
+    if service and service.strip().lower() not in known:  # stops the model guessing auth, db, cache...
+        return f"Unknown service '{service}'. Services with logs: {', '.join(sorted(known))}."
 
+    def find(words):
+        return [r for r in rows
+                if (not level or r["level"].lower() == level.strip().lower())
+                and (not service or r["service"].lower() == service.strip().lower())
+                and (minutes is None or (now - parse_ts(r["ts"])).total_seconds() <= int(minutes) * 60)
+                and all(w in " ".join(str(v) for v in r.values()).lower() for w in words)]
+
+    matched, note = find(words), ""
+    if not matched and words and (level or service or minutes is not None):
+        # Small models reuse a query word on another service ("checkout" on payments): drop it rather than return nothing.
+        matched, note = find([]), f"No lines matched '{query}', so these are all lines matching the other filters.\n"
     if not matched:
         return "No log lines matched. Try a broader query, or remove the level/service/minutes filters."
 
@@ -61,7 +64,7 @@ def search_logs(query: str = "", level: str = "", service: str = "",
     if len(groups) > len(chosen):
         lines.append(f"... {len(groups) - len(chosen)} more distinct messages not shown; "
                      "narrow with level, service, query or minutes.")
-    return "\n".join(lines)
+    return note + "\n".join(lines)
 
 
 SEARCH_LOGS_SCHEMA = {
