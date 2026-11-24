@@ -1,0 +1,7 @@
+{
+ "id": "07_terraform",
+ "title": "Terraform plan failed",
+ "alert_time": "2026-11-18T14:10:10Z",
+ "service": "terraform",
+ "text": "ALERT: terraform plan failed for infra/main.tf (workspace prod). Investigate."
+}

@@ -1,0 +1,7 @@
+{"ts": "2026-11-18T13:40:05Z", "level": "INFO", "service": "ci", "msg": "run #480 passed", "workflow": "ci", "branch": "main", "commit": "9f1e2aa"}
+{"ts": "2026-11-18T14:02:11Z", "level": "INFO", "service": "ci", "msg": "run #481 started", "workflow": "ci", "branch": "main", "commit": "c41d0b7"}
+{"ts": "2026-11-18T14:02:19Z", "level": "INFO", "service": "ci", "msg": "step 'Set up Python' passed", "run": 481}
+{"ts": "2026-11-18T14:02:31Z", "level": "ERROR", "service": "ci", "msg": "step 'Install dependencies' failed: ERROR: Could not open requirements file: [Errno 2] No such file or directory: 'requirement.txt'", "run": 481, "stack": ".github/workflows/ci.yml:17"}
+{"ts": "2026-11-18T14:02:31Z", "level": "INFO", "service": "ci", "msg": "step 'Run tests' skipped", "run": 481}
+{"ts": "2026-11-18T14:02:32Z", "level": "ERROR", "service": "ci", "msg": "run #481 failed", "workflow": "ci", "branch": "main", "commit": "c41d0b7"}
+{"ts": "2026-11-18T14:03:00Z", "level": "ALERT", "service": "monitoring", "msg": "CI workflow 'ci' failed on main (run #481)", "alert_id": "alert-81"}

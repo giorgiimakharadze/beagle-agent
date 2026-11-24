@@ -1,0 +1,7 @@
+{
+ "id": "06_ci_failure",
+ "title": "CI failed on main",
+ "alert_time": "2026-11-18T14:03:00Z",
+ "service": "ci",
+ "text": "ALERT: CI workflow 'ci' failed on main (run #481). Investigate."
+}

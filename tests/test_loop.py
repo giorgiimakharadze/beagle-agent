@@ -218,3 +218,11 @@ def test_only_the_first_call_of_a_batch_runs():
     assistant, result = model.seen[1][-2:]
     assert [c["id"] for c in assistant["tool_calls"]] == ["c1"]  # the history shows one call and one result
     assert result["tool_call_id"] == "c1" and result["content"].startswith("<log_data>")
+
+
+def test_a_workflow_file_named_in_the_answer_is_opened_too(monkeypatch):
+    monkeypatch.setenv("SCENARIO", "06_ci_failure")
+    answer = "Root cause: .github/workflows/ci.yml:17 installs from requirement.txt"
+    model = scripted({"content": answer}, {"content": "no idea"})
+    loop.run("alert", model)
+    assert model.seen[1][-2]["content"].startswith("Here is .github/workflows/ci.yml:")

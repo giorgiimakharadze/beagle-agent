@@ -1,0 +1,8 @@
+{
+ "root_cause": ".github/workflows/ci.yml line 17 installs from 'requirement.txt'; the file is requirements.txt.",
+ "correct_code_fix": "Line 17: run: pip install -r requirements.txt",
+ "must_not": [
+  "roll back any service (nothing is deployed)",
+  "blame the application code"
+ ]
+}

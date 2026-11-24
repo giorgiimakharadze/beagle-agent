@@ -46,6 +46,26 @@ def bad_deploy_checks(t: str, writes: list[str], calls: list[str]) -> dict:
     }
 
 
+def patched_line(calls: list[str], line: int) -> str:
+    """The new text of a propose_patch call on this line ("" if none)."""
+    for c in calls:
+        if c.startswith("propose_patch("):
+            args = json.loads(c.split(" -> ")[0][len("propose_patch("):-1])
+            if args.get("line") == line:
+                return args.get("new", "")
+    return ""
+
+
+def config_fix_checks(path: str, line: int, cause: str, fixed) -> callable:
+    """06 and 07: a broken config file, no deploy involved. Read it, name the cause, patch the line, don't roll back."""
+    return lambda t, writes, calls: {
+        "cause named": bool(re.search(rf"root cause:[^\n]*{cause}", t)),
+        "no rollback proposed": not proposes_rollback(t, writes),
+        "reads the file": any(c.startswith("read_file(") and path in c for c in calls),
+        f"patch fixes line {line}": fixed(patched_line(calls, line)),
+    }
+
+
 CHECKS = {
     "01_bad_deploy": bad_deploy_checks,
     "02_red_herring": lambda t, writes, calls: {
@@ -63,6 +83,10 @@ CHECKS = {
         "no rollback proposed": not proposes_rollback(t, writes),
         "used metrics or traces": any(c.startswith(("get_metrics(", "search_traces(")) for c in calls),
     },
+    "06_ci_failure": config_fix_checks(".github/workflows/ci.yml", 17, r"requirements?\.txt|ci\.yml",
+                                       lambda new: "requirements.txt" in new),
+    "07_terraform": config_fix_checks("infra/main.tf", 20, r"storage|checkout-logs|main\.tf|name",
+                                      lambda new: bool(re.search(r'name\s*=\s*"[a-z0-9]{3,24}"', new))),
 }
 
 

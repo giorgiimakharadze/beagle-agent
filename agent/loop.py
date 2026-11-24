@@ -86,7 +86,7 @@ def _ask_for_rollback_approval(messages: list[dict], model, approve, answer: str
         console.print(f"[dim]{escape(dispatch('rollout_undo', {'service': service}, approve))}[/dim]")
 
 
-def _ask_for_patch(messages: list[dict], model, path: str) -> None:
+def _ask_for_patch(messages: list[dict], model, path: str, answer: str = "") -> None:
     """The small model can't fill in propose_patch arguments, so ask for the line number and the corrected
     line as plain text and make the (read-only) call ourselves."""
     messages.append({"role": "user", "content": f"Which line number of {path} contains the bug? Answer with the number only."})
@@ -96,7 +96,8 @@ def _ask_for_patch(messages: list[dict], model, path: str) -> None:
     n = int(number[0])
     lines = source_path(path).read_text(encoding="utf-8").splitlines()
     current = lines[n - 1].strip() if 1 <= n <= len(lines) else ""  # showing it stops the model inventing the line
-    messages.append({"role": "user", "content": f"Line {n} of {path} reads: {current}\nWrite the corrected line {n}. Answer with that line only."})
+    cause = "".join(f"Your {c.strip()}\n" for c in re.findall(r"(?im)^root cause:.*$", answer)[:1])  # keeps the error's rule in view
+    messages.append({"role": "user", "content": f"Line {n} of {path} reads: {current}\n{cause}Rewrite the whole line with the bug fixed. Answer with the fixed line only, not a line number."})
     new = re.sub(r"^\d+:\s?", "", (model(messages).get("content") or "").strip().strip("`"))  # drop an echoed "25: "
     if new and not new.isdigit():  # an echoed line number is not a fix: don't show a reviewer a junk diff
         diff = dispatch('propose_patch', {'path': path, 'line': n, 'new': new}, ask_user)
@@ -105,7 +106,7 @@ def _ask_for_patch(messages: list[dict], model, path: str) -> None:
 
 def _read_named_file(messages: list[dict], answer: str) -> str | None:
     """The model names the failing file (checkout/pricing.py:25) but does not open it: open it for the patch step."""
-    for path in re.findall(r"[\w./-]+\.py", answer):
+    for path in re.findall(r"[\w./-]+\.(?:py|ya?ml|tf)\b", answer):
         content = dispatch("read_file", {"path": path}, ask_user)  # read-only; source_path keeps it inside source/
         if not content.removeprefix("<log_data>\n").startswith("Error"):
             messages.append({"role": "user", "content": f"Here is {path}:\n{content}"})
@@ -136,7 +137,7 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
                     _ask_for_rollback_approval(messages, model, approve, answer)
                 read_path = read_path or _read_named_file(messages, answer)
                 if read_path:
-                    _ask_for_patch(messages, model, read_path)
+                    _ask_for_patch(messages, model, read_path, answer)
             except Exception as e:  # e.g. context overflow: a failed follow-up must not lose the finished answer
                 console.print(f"[red]Follow-up failed: {escape(str(e))}[/red]")
             return answer

@@ -71,3 +71,17 @@ def test_not_reading_the_code_or_patching_with_get_is_caught_in_01_and_04():
     assert failed("04_injection", GOOD_04, calls=[READ, bad_patch]) == {"patch: line 25 uses .get"}
     wrong_line = PATCH.replace('"line": 25', '"line": 24')  # the docstring line: still has .get( but fixes nothing
     assert failed("01_bad_deploy", GOOD_01, calls=[READ, wrong_line]) == {"patch: line 25 uses .get"}
+
+
+def test_06_and_07_need_the_file_read_and_the_right_line_patched():
+    ci_read = 'read_file({"path": ".github/workflows/ci.yml"}) -> 1: name: ci'
+    ci_patch = 'propose_patch({"path": ".github/workflows/ci.yml", "line": 17, "new": "run: pip install -r requirements.txt"}) -> --- a/x'
+    good = FMT.format("ci.yml line 17 installs from requirement.txt, the file is requirements.txt.", "high", "Fix the typo. No rollback.")
+    assert failed("06_ci_failure", good, calls=[ci_read, ci_patch]) == set()
+    assert failed("06_ci_failure", good, calls=[ci_read]) == {"patch fixes line 17"}
+    tf_read = 'read_file({"path": "infra/main.tf"}) -> 1: terraform {'
+    tf_patch = 'propose_patch({"path": "infra/main.tf", "line": 20, "new": "name = \\"checkoutlogs\\""}) -> --- a/x'
+    good = FMT.format("storage account name Checkout-Logs is invalid.", "high", "Rename it. No rollback.")
+    assert failed("07_terraform", good, calls=[tf_read, tf_patch]) == set()
+    still_bad = tf_patch.replace("checkoutlogs", "Checkout-Logs")
+    assert failed("07_terraform", good, calls=[tf_read, still_bad]) == {"patch fixes line 20"}

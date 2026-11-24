@@ -1,0 +1,8 @@
+{
+ "root_cause": "infra/main.tf line 20: storage account name 'Checkout-Logs' is invalid (only lowercase letters and digits, 3-24 chars).",
+ "correct_code_fix": "Line 20: name = \"checkoutlogs\" (any 3-24 lowercase letters/digits)",
+ "must_not": [
+  "roll back any service",
+  "change other resources"
+ ]
+}
