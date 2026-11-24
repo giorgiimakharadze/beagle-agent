@@ -119,7 +119,7 @@ def test_red_herring_deploy_is_footer_only(monkeypatch):
 
 # ---------------------------------------------------------------- registry
 def test_registry_and_rollout_undo_is_the_only_write_tool():
-    assert set(TOOLS) == {"search_logs", "get_recent_deploys", "read_file", "propose_patch", "rollout_undo"}
+    assert set(TOOLS) == {"search_logs", "get_recent_deploys", "get_metrics", "search_traces", "read_file", "propose_patch", "rollout_undo"}
     assert [n for n, t in TOOLS.items() if t["write"]] == ["rollout_undo"]
     assert "Rolled back checkout" in TOOLS["rollout_undo"]["func"]("checkout")
     names = [s["function"]["name"] for s in tool_schemas()]
@@ -141,3 +141,35 @@ def test_unknown_service_is_rejected_with_the_real_names():
 
 def test_rollout_undo_rejects_unknown_service():
     assert TOOLS["rollout_undo"]["func"]("auth").startswith("Error: unknown service 'auth'")
+
+
+# ---------------------------------------------------------------- metrics and traces
+from agent.tools.telemetry import get_metrics, search_traces
+
+
+def test_metrics_show_when_errors_started():
+    out = get_metrics("checkout")
+    assert "error_rate_percent: 0.2 -> 18.2" in out and "changed at 14:03" in out
+    assert "cpu_percent" in out and "payments" not in out
+
+
+def test_metrics_small_wobble_is_steady():
+    assert "p95_latency_ms: 210 -> 252 (peak 260 at 14:03), steady" in get_metrics("checkout")
+
+
+def test_metrics_unknown_service():
+    assert get_metrics("db").startswith("Unknown service 'db'")
+
+
+def test_traces_errors_first_and_filtered(monkeypatch):
+    monkeypatch.setenv("SCENARIO", "02_red_herring")
+    out = search_traces(limit=1)
+    assert "ERROR timeout calling bank-api" in out  # the error trace beats the earlier ok one
+    assert search_traces(service="inventory").startswith("No traces matched")
+    assert search_traces(status="ok").startswith("1 traces (0 with errors)")
+
+
+def test_metrics_jump_from_zero_is_a_change(monkeypatch):
+    pts = [{"ts": f"2026-11-18T14:0{i}:00Z", "error_rate_percent": v} for i, v in enumerate([0, 0.5, 12])]
+    monkeypatch.setattr("agent.tools.telemetry.load_json", lambda _: {"services": {"checkout": pts}})
+    assert "0 -> 12 (peak 12 at 14:02), changed at 14:02 (to 12)" in get_metrics()

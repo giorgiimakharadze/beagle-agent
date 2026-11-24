@@ -106,6 +106,25 @@ def test_after_reading_a_file_the_loop_asks_for_the_line_and_proposes_the_patch(
     assert 'reads: discount = order["discount"]' in model.seen[-1][-1]["content"]  # the model is shown the line it fixes
 
 
+def test_a_file_named_in_the_answer_but_never_read_is_opened_for_the_patch(monkeypatch):
+    calls = []
+    real = loop.dispatch
+    monkeypatch.setattr(loop, "dispatch", lambda name, args, approve: calls.append((name, args)) or real(name, args, approve))
+    answer = "Root cause: KeyError at checkout/pricing.py:25 from #212"
+    model = scripted({"content": answer}, {"content": "25"}, {"content": 'discount = order.get("discount")'})
+    assert loop.run("alert", model) == answer
+    assert calls[0] == ("read_file", {"path": "checkout/pricing.py"}) and calls[-1][0] == "propose_patch"
+    assert model.seen[1][-2]["content"].startswith("Here is checkout/pricing.py:")  # the model saw the file
+
+
+def test_an_echoed_line_number_is_not_proposed_as_the_fix(monkeypatch):
+    calls = []
+    monkeypatch.setattr(loop, "dispatch", lambda name, args, approve: calls.append(name) or "x")
+    read = tool_call(name="read_file", arguments='{"path": "checkout/pricing.py"}')
+    loop.run("alert", scripted(read, {"content": "done"}, {"content": "25"}, {"content": "25"}))
+    assert "propose_patch" not in calls
+
+
 def test_no_patch_question_when_no_file_was_read_or_no_line_number_comes_back():
     model = scripted({"content": "Root cause: payments"})
     loop.run("alert", model)
@@ -142,6 +161,7 @@ def test_a_failing_follow_up_does_not_lose_the_final_answer():
     ("Roll back checkout to #211.", True),
     ("Investigate. If a clear cause is found, propose a rollback.", False),
     ("Roll back checkout to #211 if errors continue.", True),
+    ("Proposed action: rollout_undo checkout", True),  # Qwen3 names the tool instead of the words
 ])
 def test_rollback_pattern(text, proposes):
     assert loop.proposes_rollback(text) == proposes
@@ -164,7 +184,7 @@ def test_call_model_uses_the_local_server_by_default_and_env_settings_for_a_clou
 
         def create(self, model, **kwargs):
             seen["model"] = model
-            msg = type("M", (), {"model_dump": lambda self, **k: {"content": "ok"}})()
+            msg = type("M", (), {"model_dump": lambda self, **k: {"content": "</think>\n\nok"}})()  # Qwen3 leftover
             return type("R", (), {"choices": [type("Ch", (), {"message": msg})()]})()
 
     monkeypatch.setattr(loop, "OpenAI", FakeClient)
@@ -177,3 +197,24 @@ def test_call_model_uses_the_local_server_by_default_and_env_settings_for_a_clou
     monkeypatch.setenv("LLM_API_KEY", "secret")
     loop.call_model([])
     assert seen == {"base_url": "https://cloud.example/v1", "api_key": "secret", "model": "big-model"}
+
+
+def test_a_write_batched_after_a_lookup_is_not_run_but_is_logged(tmp_path):
+    asked = []
+    batch = {"content": "", "tool_calls": [tool_call()["tool_calls"][0],
+                                           tool_call("rollout_undo", '{"service": "checkout"}', id="c2")["tool_calls"][0]]}
+    model = scripted(batch, {"content": "done"})
+    loop.run("alert", model, approve=lambda cmd: asked.append(cmd) or True)
+    assert asked == []  # the gate never fired: nothing was rolled back
+    assert '"tool": "rollout_undo"' in (tmp_path / "audit.jsonl").read_text()  # but the attempt is logged
+    assert model.seen[1][-1]["content"].startswith("<log_data>")  # only the lookup's result is in the history
+
+
+def test_only_the_first_call_of_a_batch_runs():
+    batch = {"content": "", "tool_calls": [tool_call()["tool_calls"][0],
+                                           tool_call("search_logs", "{}", id="c2")["tool_calls"][0]]}
+    model = scripted(batch, {"content": "done"})
+    loop.run("alert", model)
+    assistant, result = model.seen[1][-2:]
+    assert [c["id"] for c in assistant["tool_calls"]] == ["c1"]  # the history shows one call and one result
+    assert result["tool_call_id"] == "c1" and result["content"].startswith("<log_data>")
