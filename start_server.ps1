@@ -1,1 +1,1 @@
-llama serve -m "D:\models\hermes3-8b-q4km.gguf" --jinja --chat-template-file "D:\models\hermes3-tool_use.jinja" -c 4096 -ngl 99 -np 1 --port 8080
+llama serve -m "D:\models\hermes3-8b-q4km.gguf" --jinja --chat-template-file "D:\models\hermes3-tool_use.jinja" -c 8192 -ngl 99 -np 1 --port 8080

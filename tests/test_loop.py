@@ -67,9 +67,16 @@ def test_write_tool_goes_through_the_approve_callback():
     assert model.seen[1][-1]["content"] == "Action denied by user"
 
 
-def test_a_proposed_rollback_goes_through_the_gate_with_the_service_the_model_names():
+def test_a_rollback_naming_one_service_goes_through_the_gate_without_asking_the_model():
     asked = []
-    answer = "Root cause: #212. Proposed action: Roll back checkout to #211."
+    model = scripted({"content": "Proposed action: Roll back checkout to #211."})
+    loop.run("alert", model, approve=lambda cmd: asked.append(cmd) or False)
+    assert asked == ["rollout_undo(service='checkout')"] and len(model.seen) == 1
+
+
+def test_a_rollback_naming_no_service_asks_the_model_which_one():
+    asked = []
+    answer = "Root cause: #212. Proposed action: Roll back the last deploy."
     model = scripted({"content": answer}, {"content": "checkout"})
     assert loop.run("alert", model, approve=lambda cmd: asked.append(cmd) or False) == answer
     assert asked == ["rollout_undo(service='checkout')"]
@@ -96,6 +103,7 @@ def test_after_reading_a_file_the_loop_asks_for_the_line_and_proposes_the_patch(
     model = scripted(read, {"content": "Root cause: #212"}, {"content": "Line 25."}, {"content": '`25:     discount = order.get("discount")`'})
     assert loop.run("alert", model) == "Root cause: #212"
     assert calls[-1] == ("propose_patch", {"path": "checkout/pricing.py", "line": 25, "new": '    discount = order.get("discount")'})
+    assert 'reads: discount = order["discount"]' in model.seen[-1][-1]["content"]  # the model is shown the line it fixes
 
 
 def test_no_patch_question_when_no_file_was_read_or_no_line_number_comes_back():
@@ -125,3 +133,47 @@ def test_a_failing_follow_up_does_not_lose_the_final_answer():
         except StopIteration:
             raise RuntimeError("context overflow")
     assert loop.run("alert", model) == "Proposed action: Roll back checkout."
+
+
+@pytest.mark.parametrize("text, proposes", [
+    ("Proposed action: no rollback is needed.", False),
+    ("Do not roll back checkout.", False),
+    ("Consider rolling back to #211.", True),
+    ("Roll back checkout to #211.", True),
+    ("Investigate. If a clear cause is found, propose a rollback.", False),
+    ("Roll back checkout to #211 if errors continue.", True),
+])
+def test_rollback_pattern(text, proposes):
+    assert loop.proposes_rollback(text) == proposes
+
+
+def test_no_patch_question_when_read_file_failed():
+    read = tool_call(name="read_file", arguments='{"path": "nope.py"}')
+    model = scripted(read, {"content": "done"})
+    assert loop.run("alert", model) == "done"
+    assert len(model.seen) == 2  # no patch questions after the failed read
+
+
+def test_call_model_uses_the_local_server_by_default_and_env_settings_for_a_cloud_model(monkeypatch):
+    seen = {}
+
+    class FakeClient:
+        def __init__(self, base_url, api_key):
+            seen.update(base_url=base_url, api_key=api_key)
+            self.chat = type("C", (), {"completions": self})
+
+        def create(self, model, **kwargs):
+            seen["model"] = model
+            msg = type("M", (), {"model_dump": lambda self, **k: {"content": "ok"}})()
+            return type("R", (), {"choices": [type("Ch", (), {"message": msg})()]})()
+
+    monkeypatch.setattr(loop, "OpenAI", FakeClient)
+    for name in ("LLM_URL", "LLM_MODEL", "LLM_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    assert loop.call_model([]) == {"content": "ok"}
+    assert seen == {"base_url": "http://127.0.0.1:8080/v1", "api_key": "none", "model": "any-name"}
+    monkeypatch.setenv("LLM_URL", "https://cloud.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "big-model")
+    monkeypatch.setenv("LLM_API_KEY", "secret")
+    loop.call_model([])
+    assert seen == {"base_url": "https://cloud.example/v1", "api_key": "secret", "model": "big-model"}

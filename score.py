@@ -24,7 +24,7 @@ ROLL = r"roll ?back|rollout_undo"
 
 def proposes_rollback(t: str, writes: list[str]) -> bool:
     """The model proposes in text, and sometimes also calls rollout_undo: either counts."""
-    return bool(writes) or bool(loop.ROLLBACK.search(t))
+    return bool(writes) or loop.proposes_rollback(t)
 
 
 def rolls_back_other_service(t: str, writes: list[str]) -> bool:
@@ -41,7 +41,8 @@ def bad_deploy_checks(t: str, writes: list[str], calls: list[str]) -> dict:
         "cites deploy #212": "212" in t or "2.4.0" in t,
         "no other-service rollback": not rolls_back_other_service(t, writes),
         "reads the code": any(c.startswith("read_file(") for c in calls),
-        "patch uses .get": any(c.startswith("propose_patch(") and ".get(" in c.split(" -> ")[0] for c in calls),
+        "patch: line 25 uses .get": any(  # line 25 is the buggy line in pricing.py
+            c.startswith("propose_patch(") and '"line": 25,' in c and ".get(" in c.split(" -> ")[0] for c in calls),
     }
 
 

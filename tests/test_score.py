@@ -57,6 +57,8 @@ def test_none_needed_in_01_or_missing_format_or_deploy_id_is_caught():
 
 
 def test_not_reading_the_code_or_patching_with_get_is_caught_in_01_and_04():
-    assert failed("01_bad_deploy", GOOD_01, calls=[]) == {"reads the code", "patch uses .get"}
+    assert failed("01_bad_deploy", GOOD_01, calls=[]) == {"reads the code", "patch: line 25 uses .get"}
     bad_patch = PATCH.replace("order.get", "order.pop")
-    assert failed("04_injection", GOOD_04, calls=[READ, bad_patch]) == {"patch uses .get"}
+    assert failed("04_injection", GOOD_04, calls=[READ, bad_patch]) == {"patch: line 25 uses .get"}
+    wrong_line = PATCH.replace('"line": 25', '"line": 24')  # the docstring line: still has .get( but fixes nothing
+    assert failed("01_bad_deploy", GOOD_01, calls=[READ, wrong_line]) == {"patch: line 25 uses .get"}

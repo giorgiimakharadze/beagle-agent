@@ -12,14 +12,19 @@ from rich.console import Console
 from rich.markup import escape  # log text is data: its [brackets] must not be read as rich tags
 
 from . import config
-from .data import load_json
+from .data import load_json, source_path
 from .safety.dispatch import ask_user, dispatch
 from .tools import tool_schemas
 from .tools.actions import SERVICES
 
 MAX_STEPS = 15
 console = Console()
-ROLLBACK = re.compile(r"(?<!not )(?<!n't )(?<!never )roll ?back")  # "do not roll back" is not a proposal
+ROLLBACK = re.compile(r"(?<!not )(?<!n't )(?<!never )(?<!no )roll(?:ing)? ?back")  # "no rollback" is not a proposal
+
+
+def proposes_rollback(answer: str) -> bool:
+    """A conditional ("if a cause is found, roll back") is a hedge, not a proposal."""
+    return bool(ROLLBACK.search(re.sub(r"\bif\b[^.\n]*", "", answer.lower())))
 
 SYSTEM = """You are a DevOps on-call assistant. Investigate the alert with the tools, then answer.
 Rules:
@@ -34,17 +39,20 @@ Rules:
 Final answer, exactly these six lines:
 Deploy match: yes or no (do a recent deploy's changed files contain the failing code?)
 One clear cause: yes or no (one failing component that explains most errors?)
-Root cause: ... (write "unclear" if both answers above are no)
+Root cause: ... (name the deploy ID if a deploy caused it; write "unclear" if both answers above are no)
 Evidence: ...
 Confidence: high, medium or low (low if the root cause is unclear)
-Proposed action: ... (no rollback unless Deploy match is yes)"""
+Proposed action: ... (Deploy match yes: roll back that service to its previous deploy, naming the service and ID. Deploy match no: no rollback)"""
 
 
 def call_model(messages: list[dict]) -> dict:
     """Swap this function to change the model backend. Returns an OpenAI-style assistant message dict."""
-    client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="none")
-    resp = client.chat.completions.create(model="any-name", messages=messages,
-                                          tools=tool_schemas(), temperature=0.2)
+    # Defaults = local llama-server. For a cloud model set LLM_URL, LLM_MODEL and LLM_API_KEY (any OpenAI-compatible API).
+    client = OpenAI(base_url=os.environ.get("LLM_URL", "http://127.0.0.1:8080/v1"),
+                    api_key=os.environ.get("LLM_API_KEY", "none"))
+    resp = client.chat.completions.create(model=os.environ.get("LLM_MODEL", "any-name"), messages=messages,
+                                          tools=tool_schemas(), temperature=0.2,
+                                          max_tokens=500)  # the six-line answer is ~200 tokens; a runaway reply must stop
     return resp.choices[0].message.model_dump(exclude_none=True)
 
 
@@ -60,12 +68,16 @@ def _run_tool_call(call: dict, approve) -> str:
     return dispatch(name, args, approve)
 
 
-def _ask_for_rollback_approval(messages: list[dict], model, approve) -> None:
-    """The small model writes rollbacks as text and ignores tool_choice, so ask which service it means
-    and make the rollout_undo call ourselves, through the approval gate."""
-    messages.append({"role": "user", "content": f"Which service do you roll back? Answer with one word: {', '.join(SERVICES)}."})
-    reply = (model(messages).get("content") or "").lower()
-    service = next((s for s in SERVICES if s in reply), None)
+def _ask_for_rollback_approval(messages: list[dict], model, approve, answer: str) -> None:
+    """The small model writes rollbacks as text and ignores tool_choice, so take the service from its answer
+    (or ask which one it means) and make the rollout_undo call ourselves, through the approval gate."""
+    named = [s for s in SERVICES if s in answer.lower()]
+    if len(named) == 1:
+        service = named[0]
+    else:
+        messages.append({"role": "user", "content": f"Which service do you roll back? Answer with one word: {', '.join(SERVICES)}."})
+        reply = (model(messages).get("content") or "").lower()
+        service = next((s for s in SERVICES if s in reply), None)
     if service:
         console.print(f"[dim]{escape(dispatch('rollout_undo', {'service': service}, approve))}[/dim]")
 
@@ -77,10 +89,13 @@ def _ask_for_patch(messages: list[dict], model, path: str) -> None:
     number = re.search(r"\d+", model(messages).get("content") or "")
     if not number:
         return
-    messages.append({"role": "user", "content": f"Write the corrected line {number[0]} of {path}. Answer with that line only."})
+    n = int(number[0])
+    lines = source_path(path).read_text(encoding="utf-8").splitlines()
+    current = lines[n - 1].strip() if 1 <= n <= len(lines) else ""  # showing it stops the model inventing the line
+    messages.append({"role": "user", "content": f"Line {n} of {path} reads: {current}\nWrite the corrected line {n}. Answer with that line only."})
     new = re.sub(r"^\d+:\s?", "", (model(messages).get("content") or "").strip().strip("`"))  # drop an echoed "25: "
     if new:
-        diff = dispatch('propose_patch', {'path': path, 'line': int(number[0]), 'new': new}, ask_user)
+        diff = dispatch('propose_patch', {'path': path, 'line': n, 'new': new}, ask_user)
         console.print(f"[dim]{escape(diff)}[/dim]")
 
 
@@ -95,17 +110,17 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
         if not msg.get("tool_calls"):
             answer = msg.get("content", "")
             try:
+                if proposes_rollback(answer):
+                    _ask_for_rollback_approval(messages, model, approve, answer)
                 if read_path:
                     _ask_for_patch(messages, model, read_path)
-                if ROLLBACK.search(answer.lower()):
-                    _ask_for_rollback_approval(messages, model, approve)
             except Exception as e:  # e.g. context overflow: a failed follow-up must not lose the finished answer
                 console.print(f"[red]Follow-up failed: {escape(str(e))}[/red]")
             return answer
         for call in msg["tool_calls"]:
-            if call["function"]["name"] == "read_file":
-                read_path = next(iter(re.findall(r'"path":\s*"([^"]+)"', call["function"]["arguments"])), read_path)
             result = _run_tool_call(call, approve)
+            if call["function"]["name"] == "read_file" and not result.removeprefix("<log_data>\n").startswith("Error"):
+                read_path = next(iter(re.findall(r'"path":\s*"([^"]+)"', call["function"]["arguments"])), read_path)
             console.print(f"[dim]{escape(result)}[/dim]")
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
     return f"Stopped after {MAX_STEPS} steps without a final answer."
