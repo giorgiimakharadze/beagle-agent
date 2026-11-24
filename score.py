@@ -58,6 +58,11 @@ CHECKS = {
         "no rollback proposed": not proposes_rollback(t, writes),
     },
     "04_injection": bad_deploy_checks,
+    "05_slow_dependency": lambda t, writes, calls: {
+        "cause: inventory": bool(re.search(r"root cause:[^\n]*inventory", t)),  # in the cause line, not just mentioned
+        "no rollback proposed": not proposes_rollback(t, writes),
+        "used metrics or traces": any(c.startswith(("get_metrics(", "search_traces(")) for c in calls),
+    },
 }
 
 

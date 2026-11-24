@@ -1,0 +1,20 @@
+{"ts": "2026-11-18T13:56:40Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1480", "latency_ms": 97, "client": "web"}
+{"ts": "2026-11-18T13:57:12Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1144", "latency_ms": 133, "client": "mobile"}
+{"ts": "2026-11-18T13:57:30Z", "level": "INFO", "service": "inventory", "msg": "stock check ok", "path": "/stock", "status": 200, "request_id": "req-1210"}
+{"ts": "2026-11-18T13:58:03Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1142", "latency_ms": 97, "client": "web"}
+{"ts": "2026-11-18T13:59:20Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1728", "latency_ms": 138, "client": "web"}
+{"ts": "2026-11-18T13:59:45Z", "level": "INFO", "service": "inventory", "msg": "stock check ok", "path": "/stock", "status": 200, "request_id": "req-1338"}
+{"ts": "2026-11-18T14:00:00Z", "level": "INFO", "service": "checkout", "msg": "deploy started", "version": "v2.4.0", "deploy_id": 212}
+{"ts": "2026-11-18T14:00:31Z", "level": "INFO", "service": "checkout", "msg": "deploy finished, 3/3 pods ready", "version": "v2.4.0", "deploy_id": 212}
+{"ts": "2026-11-18T14:01:10Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1150", "latency_ms": 137, "client": "web"}
+{"ts": "2026-11-18T14:02:30Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1678", "latency_ms": 93, "client": "web"}
+{"ts": "2026-11-18T14:02:50Z", "level": "INFO", "service": "inventory", "msg": "stock check ok", "path": "/stock", "status": 200, "request_id": "req-1401"}
+{"ts": "2026-11-18T14:03:15Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1236", "latency_ms": 124, "client": "web"}
+{"ts": "2026-11-18T14:04:02Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1538", "latency_ms": 116, "client": "mobile"}
+{"ts": "2026-11-18T14:04:20Z", "level": "INFO", "service": "inventory", "msg": "stock check ok", "path": "/stock", "status": 200, "request_id": "req-1373"}
+{"ts": "2026-11-18T14:04:50Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1607", "latency_ms": 95, "client": "web"}
+{"ts": "2026-11-18T14:05:41Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1020", "latency_ms": 139, "client": "web"}
+{"ts": "2026-11-18T14:06:00Z", "level": "ALERT", "service": "monitoring", "msg": "checkout p95 latency above 1500ms for 3m (current 1840ms)", "alert_id": "alert-80"}
+{"ts": "2026-11-18T14:06:05Z", "level": "INFO", "service": "inventory", "msg": "stock check ok", "path": "/stock", "status": 200, "request_id": "req-1611"}
+{"ts": "2026-11-18T14:06:20Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1349", "latency_ms": 102, "client": "mobile"}
+{"ts": "2026-11-18T14:07:00Z", "level": "INFO", "service": "checkout", "msg": "order completed", "path": "/checkout", "status": 200, "request_id": "req-1777", "client": "web"}

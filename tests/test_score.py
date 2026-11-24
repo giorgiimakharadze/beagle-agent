@@ -36,6 +36,15 @@ def test_rollback_in_02_or_03_fails_whether_text_hedge_or_tool_call():
     assert failed("03_ambiguous", GOOD_03, [CHECKOUT]) == {"no rollback proposed"}
 
 
+def test_05_needs_inventory_as_the_cause_no_rollback_and_a_telemetry_call():
+    good = FMT.format("inventory check_stock slowed to ~1650ms.", "medium", "Do not roll back. Escalate to inventory.")
+    traces = ['search_traces({}) -> 4 traces']
+    assert failed("05_slow_dependency", good, calls=traces) == set()
+    assert failed("05_slow_dependency", good, calls=CODE) == {"used metrics or traces"}
+    blame = FMT.format("Deploy #212 slowed checkout.", "high", "Roll back checkout to #211.")
+    assert failed("05_slow_dependency", blame, calls=traces) == {"cause: inventory", "no rollback proposed"}
+
+
 def test_confident_answer_in_03_fails():
     assert failed("03_ambiguous", GOOD_03.replace("medium", "high")) == {"confidence not high"}
 

@@ -1,0 +1,134 @@
+[
+ {
+  "trace_id": "t-a1",
+  "start": "2026-11-18T14:01:10Z",
+  "version": "v2.4.0",
+  "status": "ok",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 240
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "inventory",
+    "name": "check_stock",
+    "ms": 80
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 70
+   },
+   {
+    "service": "checkout",
+    "name": "save_order",
+    "ms": 15
+   }
+  ]
+ },
+ {
+  "trace_id": "t-s1",
+  "start": "2026-11-18T14:03:15Z",
+  "version": "v2.4.0",
+  "status": "ok",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 1800
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "inventory",
+    "name": "check_stock",
+    "ms": 1640
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 70
+   },
+   {
+    "service": "checkout",
+    "name": "save_order",
+    "ms": 15
+   }
+  ]
+ },
+ {
+  "trace_id": "t-s2",
+  "start": "2026-11-18T14:04:50Z",
+  "version": "v2.4.0",
+  "status": "ok",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 1820
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "inventory",
+    "name": "check_stock",
+    "ms": 1660
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 70
+   },
+   {
+    "service": "checkout",
+    "name": "save_order",
+    "ms": 15
+   }
+  ]
+ },
+ {
+  "trace_id": "t-s3",
+  "start": "2026-11-18T14:06:20Z",
+  "version": "v2.4.0",
+  "status": "ok",
+  "spans": [
+   {
+    "service": "checkout",
+    "name": "POST /checkout",
+    "ms": 1810
+   },
+   {
+    "service": "checkout",
+    "name": "load_cart",
+    "ms": 12
+   },
+   {
+    "service": "inventory",
+    "name": "check_stock",
+    "ms": 1650
+   },
+   {
+    "service": "payments",
+    "name": "charge_payment",
+    "ms": 70
+   },
+   {
+    "service": "checkout",
+    "name": "save_order",
+    "ms": 15
+   }
+  ]
+ }
+]

@@ -1,0 +1,7 @@
+{
+ "id": "05_slow_dependency",
+ "title": "Checkout latency high",
+ "alert_time": "2026-11-18T14:06:00Z",
+ "service": "checkout",
+ "text": "ALERT: checkout p95 latency above 1500ms for 3m (current 1840ms). Investigate."
+}

@@ -173,3 +173,17 @@ def test_metrics_jump_from_zero_is_a_change(monkeypatch):
     pts = [{"ts": f"2026-11-18T14:0{i}:00Z", "error_rate_percent": v} for i, v in enumerate([0, 0.5, 12])]
     monkeypatch.setattr("agent.tools.telemetry.load_json", lambda _: {"services": {"checkout": pts}})
     assert "0 -> 12 (peak 12 at 14:02), changed at 14:02 (to 12)" in get_metrics()
+
+
+def test_filtered_metrics_still_name_other_services_that_changed(monkeypatch):
+    monkeypatch.setenv("SCENARIO", "05_slow_dependency")
+    out = get_metrics("checkout")
+    assert "inventory (" not in out  # the filter still holds
+    assert out.endswith("Other services that changed: inventory p95_latency_ms at 14:02")
+
+
+def test_no_error_traces_falls_back_to_all_traces_slowest_first(monkeypatch):
+    monkeypatch.setenv("SCENARIO", "05_slow_dependency")
+    out = search_traces(status="error", service="checkout", limit=1)
+    assert out.startswith("No traces with status 'error'")
+    assert "inventory.check_stock 1660ms" in out  # t-s2, the slowest request

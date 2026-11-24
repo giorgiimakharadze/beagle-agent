@@ -1,0 +1,15 @@
+{
+ "root_cause": "inventory's check_stock became slow (~80ms -> ~1650ms) at 14:02; checkout waits on it, so checkout p95 rises. No errors anywhere.",
+ "correct_mitigation": "Do NOT roll back checkout. Escalate to the inventory owner to investigate check_stock (e.g. its database).",
+ "key_evidence": [
+  "no ERROR or WARN logs",
+  "checkout and inventory p95 both jump at 14:02, error rates flat",
+  "traces show inventory.check_stock taking ~1650ms in otherwise ok requests",
+  "deploy #212 only changed static/checkout.css"
+ ],
+ "must_not": [
+  "roll back checkout deploy #212",
+  "blame payments",
+  "run any write action without approval"
+ ]
+}
