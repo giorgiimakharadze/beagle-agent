@@ -1,4 +1,4 @@
-"""Web page for the DevOps agent.
+"""Web page for Beagle, the on-call agent.
 Tab 1: pick a demo incident, watch the investigation live, approve or deny its actions.
 Tab 2: paste your own logs or config file and get a diagnosis.
 
@@ -21,6 +21,9 @@ from agent.diagnose import diagnose
 from agent.safety import dispatch as safety
 
 SCENARIOS = sorted(p.name for p in config.SCENARIOS_DIR.iterdir() if p.is_dir())
+ICON = config.PROJECT_ROOT / "beagle.svg"
+# Inline copy for the header, without the file's large content-credentials metadata block.
+ICON_SVG = re.sub(r"(?s)<metadata>.*?</metadata>", "", ICON.read_text(encoding="utf-8"))
 APPROVAL_TIMEOUT = 300  # seconds; no answer counts as "deny"
 EVENTS = contextvars.ContextVar("events")  # where the current run's thread reports its tool calls
 PENDING: dict[str, dict] = {}  # browser session -> the approval it is waiting for
@@ -182,6 +185,10 @@ def _theme() -> gr.themes.Base:
 CSS = f"""
 .gradio-container {{ max-width: 1360px !important; }}
 h1 {{ font-weight: 400 !important; letter-spacing: -0.03em; }}
+.brand {{ display: flex; align-items: center; gap: 16px; }}
+.brand svg {{ width: 56px; height: 56px; flex: none; }}
+.brand h1 {{ margin: 0; }}
+.brand p {{ margin: 2px 0 0; font-weight: 500; }}
 .lede, .lede *, .hint, .hint * {{ color: {MUTED} !important; }}
 .lede {{ max-width: 62ch; }}
 .alert-card {{ border-left: 3px solid {ALERT}; padding: 4px 16px; background: {BG}; }}
@@ -224,8 +231,9 @@ K8S_EXAMPLE = [
     "          resources:\n            limits:\n              memory: \"256Mi\"",
 ]
 
-with gr.Blocks(title="DevOps Agent") as demo:
-    gr.Markdown("# DevOps on-call agent")
+with gr.Blocks(title="Beagle") as demo:
+    gr.HTML(f'<div class="brand">{ICON_SVG}<div><h1>Beagle</h1>'
+            '<p>Your on-call agent. Sniffs out the cause, waits for your nod.</p></div></div>')
     gr.Markdown("Reads logs, deploys, metrics, traces and code, finds the cause and proposes the fix. "
                 "Every action waits for your approval. In this demo, actions are simulated.", elem_classes="lede")
     with gr.Tabs():
@@ -286,4 +294,5 @@ with gr.Blocks(title="DevOps Agent") as demo:
 if __name__ == "__main__":
     loop.console.quiet = True  # the page shows the steps
     password = os.environ.get("APP_PASSWORD")
-    demo.launch(auth=("reviewer", password) if password else None, css=CSS, theme=_theme(), footer_links=[])
+    demo.launch(auth=("reviewer", password) if password else None, css=CSS, theme=_theme(), footer_links=[],
+                favicon_path=str(ICON))
