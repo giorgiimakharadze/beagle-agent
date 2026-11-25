@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beagle · One investigation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Sequence · Beagle on-call agent</p>
+    <h1>One investigation, from alert to approved fix</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="request-flow-title request-flow-desc">
+        <title id="request-flow-title">One Beagle investigation</title>
+        <desc id="request-flow-desc">Sequence of one investigation: the agent asks the model for each next step, every tool call passes the safety gate, and a rollback runs only after the engineer approves it.</desc>
+        <defs>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Combined fragments (behind lifelines and messages) -->
+        <!-- Frames start well left of their first lifeline so the tab clears the activation bar -->
+        <rect x="320" y="176" width="864" height="220" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <rect x="320" y="176" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <text x="340" y="188" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">LOOP</text>
+        <text x="396" y="208" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[one tool call per step]</text>
+
+        <rect x="580" y="528" width="344" height="72" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <rect x="580" y="528" width="32" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <text x="596" y="540" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">OPT</text>
+        <text x="656" y="540" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[if approved]</text>
+
+        <!-- Lifelines -->
+        <line x1="120" y1="112" x2="120" y2="652" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="380" y1="112" x2="380" y2="652" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="640" y1="112" x2="640" y2="652" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="900" y1="112" x2="900" y2="652" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="1160" y1="112" x2="1160" y2="652" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+
+        <!-- Activation bars -->
+        <rect x="376" y="152" width="8" height="480" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="1156" y="228" width="8" height="36" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="636" y="300" width="8" height="36" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="896" y="336" width="8" height="36" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="636" y="436" width="8" height="144" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="896" y="580" width="8" height="16" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+
+        <!-- Messages (time flows top to bottom) -->
+        <line x1="120" y1="152" x2="376" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="384" y1="228" x2="1156" y2="228" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <line x1="1156" y1="264" x2="384" y2="264" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <line x1="384" y1="300" x2="636" y2="300" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="644" y1="336" x2="896" y2="336" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="896" y1="372" x2="384" y2="372" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <line x1="384" y1="436" x2="636" y2="436" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="636" y1="472" x2="120" y2="472" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <line x1="120" y1="508" x2="636" y2="508" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <line x1="644" y1="580" x2="896" y2="580" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="376" y1="632" x2="120" y2="632" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- Message labels, each on an opaque mask above its line -->
+        <rect x="224" y="132" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="250" y="141" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ALERT 01</text>
+
+        <rect x="738" y="208" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="770" y="217" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">NEXT STEP?</text>
+
+        <rect x="742" y="244" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="770" y="253" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TOOL CALL</text>
+
+        <rect x="474" y="280" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="510" y="289" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SEARCH_LOGS</text>
+
+        <rect x="724" y="316" width="92" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="770" y="325" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ALLOWED · READ</text>
+
+        <rect x="600" y="352" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="640" y="361" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">WRAPPED DATA</text>
+
+        <rect x="470" y="416" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="510" y="425" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ROLLOUT_UNDO</text>
+
+        <rect x="222" y="452" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="250" y="461" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">APPROVE?</text>
+
+        <rect x="222" y="488" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="250" y="497" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">YES / NO</text>
+
+        <rect x="728" y="560" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="770" y="569" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">RUN SIMULATED</text>
+
+        <rect x="204" y="612" width="92" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="250" y="621" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">RESULT + PATCH</text>
+
+        <!-- Actors (drawn last so lifelines start under them) -->
+        <rect x="40" y="64" width="160" height="48" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="64" width="160" height="48" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <text x="120" y="86" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Engineer</text>
+        <text x="120" y="102" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">web page or CLI</text>
+
+        <rect x="300" y="64" width="160" height="48" rx="6" fill="#f5f5f5"/>
+        <rect x="300" y="64" width="160" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="380" y="86" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Agent core</text>
+        <text x="380" y="102" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">loop.run</text>
+
+        <rect x="560" y="64" width="160" height="48" rx="6" fill="#f5f5f5"/>
+        <rect x="560" y="64" width="160" height="48" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="640" y="86" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Safety gate</text>
+        <text x="640" y="102" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">dispatch()</text>
+
+        <rect x="820" y="64" width="160" height="48" rx="6" fill="#f5f5f5"/>
+        <rect x="820" y="64" width="160" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="900" y="86" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tools</text>
+        <text x="900" y="102" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">+ demo incident data</text>
+
+        <rect x="1080" y="64" width="160" height="48" rx="6" fill="#f5f5f5"/>
+        <rect x="1080" y="64" width="160" height="48" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="1160" y="86" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Language model</text>
+        <text x="1160" y="102" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">GPT-5-mini · Qwen3-8B</text>
+
+        <!-- Legend -->
+        <line x1="40" y1="668" x2="1240" y2="668" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="696" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="120" y1="693" x2="148" y2="693" stroke="#4f5d75" stroke-width="1.2"/>
+        <text x="156" y="696" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Call</text>
+        <line x1="228" y1="693" x2="256" y2="693" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4"/>
+        <text x="264" y="696" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Return</text>
+        <line x1="348" y1="693" x2="376" y2="693" stroke="#2e5aa8" stroke-width="1.2"/>
+        <text x="384" y="696" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Model API call</text>
+        <line x1="520" y1="693" x2="548" y2="693" stroke="#bf4520" stroke-width="1.4"/>
+        <text x="556" y="696" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Human in the loop</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

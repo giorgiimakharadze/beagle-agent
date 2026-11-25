@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beagle · Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Beagle on-call agent</p>
+    <h1>Every action passes the safety gate</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+        <title id="architecture-title">Beagle architecture</title>
+        <desc id="architecture-desc">Beagle's web page and terminal call the agent core, which calls a language model and reaches tools only through a safety gate that asks a human before any write action.</desc>
+        <defs>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Zone: what runs in the cloud (drawn before arrows and nodes) -->
+        <rect x="216" y="136" width="912" height="352" rx="8"
+              fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="228" y="140" width="188" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="236" y="149" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace"
+              letter-spacing="0.14em">AZURE CONTAINER APPS · 1 REPLICA</text>
+
+        <!-- Arrows first (behind boxes) -->
+        <!-- Engineer -> Web page -->
+        <line x1="168" y1="300" x2="240" y2="300" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <!-- Engineer -> Terminal -->
+        <path d="M 104,332 V 576 Q 104,584 112,584 H 240" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Web page -> Agent core -->
+        <line x1="384" y1="300" x2="448" y2="300" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Agent core -> Safety gate -->
+        <line x1="624" y1="300" x2="688" y2="300" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Safety gate -> Tools -->
+        <line x1="864" y1="300" x2="928" y2="300" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Tools -> Demo data -->
+        <line x1="1016" y1="332" x2="1016" y2="396" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Agent core -> Language model (external API) -->
+        <line x1="536" y1="268" x2="536" y2="104" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <!-- Terminal -> Agent core (same core, run locally) -->
+        <path d="M 384,584 H 500 Q 508,584 508,576 V 332" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Scorers -> Agent core (offline evaluation) -->
+        <path d="M 688,584 H 572 Q 564,584 564,576 V 332" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <!-- Safety gate -> Engineer: human approval before write actions (hops over the model call) -->
+        <path d="M 776,268 V 240 Q 776,232 768,232 H 544 a 8,8 0 0,0 -16,0 H 112 Q 104,232 104,240 V 268"
+              fill="none" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+
+        <!-- Arrow labels -->
+        <rect x="184" y="278" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="204" y="287" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">HTTPS</text>
+
+        <rect x="112" y="436" width="36" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="130" y="445" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SHELL</text>
+
+        <rect x="400" y="278" width="32" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="416" y="287" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">RUN</text>
+
+        <rect x="630" y="278" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="656" y="287" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TOOL CALL</text>
+
+        <rect x="874" y="278" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="896" y="287" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ALLOWED</text>
+
+        <rect x="1026" y="358" width="32" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="1042" y="367" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">READ</text>
+
+        <rect x="546" y="168" width="52" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="572" y="177" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CHAT API</text>
+
+        <rect x="432" y="508" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="466" y="517" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LOCAL COPY</text>
+
+        <rect x="574" y="508" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="594" y="517" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SCORE</text>
+
+        <rect x="624" y="212" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="656" y="221" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">APPROVAL</text>
+
+        <!-- Node: Engineer (input) -->
+        <rect x="40" y="268" width="128" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="40" y="268" width="128" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="48" y="276" width="32" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="64" y="285" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+        <text x="104" y="306" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Engineer</text>
+        <text x="104" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">on-call · reviewer</text>
+
+        <!-- Node: Web page -->
+        <rect x="240" y="268" width="144" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="240" y="268" width="144" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="248" y="276" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="258" y="285" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="312" y="306" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Web page</text>
+        <text x="312" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Gradio · 3 tabs</text>
+
+        <!-- Node: Agent core -->
+        <rect x="448" y="268" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="448" y="268" width="176" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="456" y="276" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="472" y="285" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+        <text x="536" y="306" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Agent core</text>
+        <text x="536" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">loop · diagnose · generate</text>
+
+        <!-- Node: Safety gate (focal) -->
+        <rect x="688" y="268" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="688" y="268" width="176" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <rect x="696" y="276" width="32" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="712" y="285" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">GATE</text>
+        <text x="776" y="306" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Safety gate</text>
+        <text x="776" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">allowlist · approval · audit</text>
+
+        <!-- Node: Tools -->
+        <rect x="928" y="268" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="928" y="268" width="176" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="936" y="276" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="954" y="285" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TOOLS</text>
+        <text x="1016" y="306" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tools</text>
+        <text x="1016" y="322" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">6 read · 1 write (simulated)</text>
+
+        <!-- Node: Demo data (store) -->
+        <rect x="928" y="396" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="928" y="396" width="176" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="936" y="404" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="952" y="413" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DATA</text>
+        <text x="1016" y="434" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Demo incidents</text>
+        <text x="1016" y="450" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">logs · metrics · traces · code</text>
+
+        <!-- Node: Language model (external) -->
+        <rect x="456" y="40" width="160" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="456" y="40" width="160" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="464" y="48" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="476" y="57" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+        <text x="536" y="78" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Language model</text>
+        <text x="536" y="94" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">GPT-5-mini · Qwen3-8B</text>
+
+        <!-- Node: Terminal (runs locally) -->
+        <rect x="240" y="552" width="144" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="240" y="552" width="144" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="248" y="560" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="260" y="569" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLI</text>
+        <text x="312" y="590" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Terminal</text>
+        <text x="312" y="606" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">beagle command</text>
+
+        <!-- Node: Scorers (offline, optional) -->
+        <rect x="688" y="552" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="688" y="552" width="176" height="64" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="696" y="560" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+        <text x="712" y="569" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EVAL</text>
+        <text x="776" y="590" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Scorers</text>
+        <text x="776" y="606" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">score.py · answer keys</text>
+
+        <!-- Legend: horizontal strip at the bottom -->
+        <line x1="40" y1="652" x2="1240" y2="652" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="684" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <rect x="120" y="674" width="20" height="14" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="148" y="684" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Focal: safety gate</text>
+
+        <rect x="300" y="674" width="20" height="14" rx="3" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <text x="328" y="684" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">External service</text>
+
+        <rect x="472" y="674" width="20" height="14" rx="3" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="500" y="684" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Data store</text>
+
+        <rect x="612" y="674" width="20" height="14" rx="3" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="640" y="684" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Offline tooling</text>
+
+        <line x1="780" y1="681" x2="808" y2="681" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="5,4"/>
+        <text x="816" y="684" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Human approval for writes</text>
+
+        <line x1="1000" y1="681" x2="1028" y2="681" stroke="#2e5aa8" stroke-width="1.2"/>
+        <text x="1036" y="684" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">Network call</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
