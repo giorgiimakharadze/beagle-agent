@@ -8,6 +8,7 @@ gr = pytest.importorskip("gradio")
 import openai  # noqa: E402
 import app  # noqa: E402
 from agent import config, loop  # noqa: E402
+from agent.report import format_result  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -71,8 +72,8 @@ def test_the_per_thread_scenario_wins_over_the_env_var(monkeypatch):
 def test_the_result_reads_cause_and_action_first_with_friendly_names():
     six = ("Deploy match: yes\nOne clear cause: yes\nRoot cause: deploy #212 broke apply_discount\n"
            "Evidence: KeyError at pricing.py:25\nConfidence: high\nProposed action: roll back checkout to #211")
-    lines = app._answer("Let me summarise.\n" + six).split("\n\n")
+    lines = format_result("Let me summarise.\n" + six).split("\n\n")
     assert lines[0] == "### Result\n**What went wrong:** Deploy #212 broke apply_discount"
     assert lines[1] == "**Recommended action:** Roll back checkout to #211"
     assert "**Caused by a recent deploy?** Yes" in lines and lines[-1] == "---\nLet me summarise."
-    assert app._answer("no idea") == "### Result\nno idea"  # not the six-line format: shown as it came
+    assert format_result("no idea") == "### Result\nno idea"  # not the six-line format: shown as it came

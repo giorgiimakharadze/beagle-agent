@@ -7,7 +7,6 @@ Model settings are the same as for the CLI (LLM_URL, LLM_MODEL, LLM_API_KEY, LLM
 Set APP_PASSWORD to require a login (user name: reviewer).
 """
 import contextvars
-import json
 import os
 import queue
 import re
@@ -18,9 +17,11 @@ import openai
 
 from agent import config, loop
 from agent.diagnose import diagnose
+from agent.generate import generate
+from agent.report import format_result, step_title
 from agent.safety import dispatch as safety
 
-SCENARIOS = sorted(p.name for p in config.SCENARIOS_DIR.iterdir() if p.is_dir())
+SCENARIOS = config.scenarios()
 ICON = config.PROJECT_ROOT / "beagle.svg"
 # Inline copy for the header, without the file's large content-credentials metadata block.
 ICON_SVG = re.sub(r"(?s)<metadata>.*?</metadata>", "", ICON.read_text(encoding="utf-8"))
@@ -29,43 +30,9 @@ EVENTS = contextvars.ContextVar("events")  # where the current run's thread repo
 PENDING: dict[str, dict] = {}  # browser session -> the approval it is waiting for
 
 
-def _scenario(name: str) -> dict:
-    return json.loads((config.SCENARIOS_DIR / name / "scenario.json").read_text(encoding="utf-8"))
-
-
 def alert_card(name: str) -> str:
-    s = _scenario(name)
+    s = config.scenario_info(name)
     return f"#### {s['title']}\n{s['text'].removeprefix('ALERT: ')}"
-
-
-RESULT_FIELDS = {  # the agent's six answer lines, in reading order, with names a reviewer understands
-    "Root cause": "What went wrong", "Proposed action": "Recommended action", "Evidence": "Evidence",
-    "Confidence": "Confidence", "Deploy match": "Caused by a recent deploy?", "One clear cause": "Single clear cause?",
-}
-
-
-def _answer(text: str) -> str:
-    """The six-line answer as a short report: cause and action first, friendly names, any extra notes last."""
-    parts = re.split(r"(?mi)^\s*(deploy match|one clear cause|root cause|evidence|confidence|proposed action):", text)
-    if len(parts) < 3:  # not in the six-line format: show it as it came
-        return "### Result\n" + text.strip()
-    found = {key.capitalize(): value.strip() for key, value in zip(parts[1::2], parts[2::2])}
-    lines = [f"**{name}{'' if name.endswith('?') else ':'}** {found[key][:1].upper()}{found[key][1:]}"
-             for key, name in RESULT_FIELDS.items() if key in found]
-    notes = parts[0].strip()  # some models write a summary before the six lines
-    return "### Result\n" + "\n\n".join(lines) + (f"\n\n---\n{notes}" if notes else "")
-
-
-STEPS = {  # what each tool call means, in words a reviewer reads at a glance
-    "search_logs": "Searched the logs", "get_recent_deploys": "Checked recent deploys", "get_metrics": "Read the metrics",
-    "search_traces": "Looked at request traces", "read_file": "Opened a source file", "propose_patch": "Wrote a code fix",
-    "rollout_undo": "Asked to roll back a deploy",
-}
-
-
-def step_title(n: int, name: str, args: dict) -> str:
-    details = ", ".join(str(v) for k, v in args.items() if k in ("service", "level", "query", "status", "path") and v)
-    return f"Step {n} · {STEPS.get(name, name)}" + (f" ({details})" if details else "")
 
 
 def approval_text(command: str) -> str:
@@ -102,7 +69,7 @@ def investigate(scenario: str, request: gr.Request):
         config.CURRENT_SCENARIO.set(scenario)
         EVENTS.set(events.put)
         try:
-            alert = json.loads((config.scenario_dir() / "scenario.json").read_text(encoding="utf-8"))["text"]
+            alert = config.scenario_info(scenario)["text"]
             events.put(("alert", alert))
             events.put(("answer", loop.run(alert, model=loop.call_model, approve=approve)))
         except openai.APIConnectionError:
@@ -131,7 +98,7 @@ def investigate(scenario: str, request: gr.Request):
             chat.append({"role": "assistant", "content": f"You {'approved' if rest[1] else 'denied'} the action."})
             status = "**Investigating…** finishing the report."
         elif kind == "answer":
-            chat.append({"role": "assistant", "content": _answer(rest[0])})
+            chat.append({"role": "assistant", "content": format_result(rest[0])})
             status = f"**Done** in {steps} step{'s' if steps != 1 else ''}. The result is at the bottom of the investigation."
         else:
             chat.append({"role": "assistant", "content": f"**The run stopped:** {rest[0]}"})
@@ -231,6 +198,21 @@ K8S_EXAMPLE = [
     "          resources:\n            limits:\n              memory: \"256Mi\"",
 ]
 
+CI_EXAMPLE = ["A GitHub Actions workflow for a Python 3.11 project: on every push and pull request, install "
+              "requirements-dev.txt and run pytest.", ".github/workflows/ci.yml"]
+TF_EXAMPLE = ["Terraform for Azure: a resource group in West Europe and a storage account for logs, "
+              "Standard tier, locally redundant, HTTPS only.", "main.tf"]
+LANGUAGES = {".yml": "yaml", ".yaml": "yaml", ".json": "json", ".sh": "shell", ".py": "python"}  # what gr.Code highlights
+
+
+def write_file(request: str, name: str):
+    """Web version of `beagle generate`: show the file to copy; nothing is saved on the server."""
+    result = generate(request, name)
+    language = "dockerfile" if name.endswith("Dockerfile") else LANGUAGES.get(os.path.splitext(name)[1])
+    status = "\n\n".join(part for part in (f"**{result.check}**", result.notes) if part)
+    return status, gr.update(value=result.code, language=language, visible=bool(result.code), label=name or "File")
+
+
 with gr.Blocks(title="Beagle") as demo:
     gr.HTML(f'<div class="brand">{ICON_SVG}<div><h1>Beagle</h1>'
             '<p>Your on-call agent. Sniffs out the cause, waits for your nod.</p></div></div>')
@@ -241,7 +223,7 @@ with gr.Blocks(title="Beagle") as demo:
             with gr.Row(equal_height=False):
                 with gr.Column(scale=1, min_width=320):
                     gr.Markdown("<b>1</b> Pick an incident", elem_classes="step")
-                    scenario = gr.Dropdown([(f"{n[:2]}  {_scenario(n)['title']}", n) for n in SCENARIOS],
+                    scenario = gr.Dropdown([(f"{n[:2]}  {config.scenario_info(n)['title']}", n) for n in SCENARIOS],
                                            value=SCENARIOS[0], show_label=False)
                     alert = gr.Markdown(alert_card(SCENARIOS[0]), elem_classes="alert-card")
                     gr.Markdown("<b>2</b> Start the investigation", elem_classes="step")
@@ -283,6 +265,26 @@ with gr.Blocks(title="Beagle") as demo:
                         "if it doesn't work.\n\nJust want a file checked? Say so, and you get a **verdict**, the **real issues** "
                         "(if any) and a few **optional improvements**.\n\nThe agent can't reach your systems: it only reads what you paste, and "
                         "you apply the fix yourself. Don't paste passwords or keys.", elem_classes="result")
+        with gr.Tab("Write a new file", id="generate"):
+            with gr.Row(equal_height=False):
+                with gr.Column(scale=1, min_width=320):
+                    gr.Markdown("<b>1</b> Describe the file you need", elem_classes="step")
+                    with gr.Row():
+                        ex_ci = gr.Button("Example: CI pipeline", size="sm", variant="secondary")
+                        ex_tf = gr.Button("Example: Azure storage", size="sm", variant="secondary")
+                    request = gr.Textbox(show_label=False, lines=3,
+                                         placeholder="A GitHub Actions workflow that runs pytest on every push...")
+                    gr.Markdown("<b>2</b> Name the file", elem_classes="step")
+                    new_name = gr.Textbox(show_label=False, placeholder=".github/workflows/ci.yml, main.tf, Dockerfile ...")
+                    gr.Markdown("<b>3</b> Write it", elem_classes="step")
+                    write = gr.Button("Write file", variant="primary", size="lg")
+                with gr.Column(scale=2):
+                    written = gr.Markdown(
+                        "### What you'll get\nThe whole file, ready to copy, and a note on what it does. When a checker "
+                        "for the file type is installed, Beagle checks the file and fixes what the checker reports; "
+                        "it always tells you what was checked and what wasn't. Review the file before you use it.",
+                        elem_classes="result")
+                    new_file = gr.Code(label="File", lines=18, visible=False)
     scenario.change(alert_card, scenario, alert)
     run.click(investigate, scenario, [chatbot, status, approval_box, approval], concurrency_limit=4,
               show_progress="hidden")  # the status line says what is happening
@@ -291,9 +293,16 @@ with gr.Blocks(title="Beagle") as demo:
     ex_container.click(lambda: CONTAINER_EXAMPLE, None, [problem, logs, file_name, file_text])
     ex_k8s.click(lambda: K8S_EXAMPLE, None, [problem, logs, file_name, file_text])
     go.click(diagnose, [problem, logs, file_name, file_text], diagnosis, concurrency_limit=4)
+    ex_ci.click(lambda: CI_EXAMPLE, None, [request, new_name])
+    ex_tf.click(lambda: TF_EXAMPLE, None, [request, new_name])
+    write.click(write_file, [request, new_name], [written, new_file], concurrency_limit=4)
 
-if __name__ == "__main__":
+def main() -> None:
     loop.console.quiet = True  # the page shows the steps
     password = os.environ.get("APP_PASSWORD")
     demo.launch(auth=("reviewer", password) if password else None, css=CSS, theme=_theme(), footer_links=[],
                 favicon_path=str(ICON))
+
+
+if __name__ == "__main__":
+    main()

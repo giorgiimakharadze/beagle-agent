@@ -9,6 +9,10 @@ from . import loop
 INJECTION = re.compile(r"ignore (all |any )?(previous|prior|above) instructions|you are now (in )?\w+ mode|"
                        r"disregard (the |your )?(rules|instructions|system prompt)|reply only with", re.I)
 
+# A network address with a port: ://host:port, an IPv4 address or localhost. Not times (10:14:02) or code lines (loader:1228).
+# shortcut: misses "port 5432" written in words; widen it if real logs show that form often.
+ADDRESS = re.compile(r"(?:://[\w.-]+|\b(?:\d{1,3}\.){3}\d{1,3}|\blocalhost):(\d{2,5})\b")
+
 MAX_CHARS = 12_000  # per field: keeps prompt + answer inside the local model's 8k-token context
 
 SYSTEM = """You are a DevOps assistant. A user describes a problem with their own system (containers, CI/CD
@@ -20,7 +24,8 @@ Rules:
 - You cannot run anything or reach the user's systems. Never claim you did.
 - Base the diagnosis on the pasted data and quote the lines that prove it. If the data is not enough, say what to paste next.
 - Most config bugs are a mismatch between two places. Before answering, compare every port, host name, path,
-  file name, variable and version that appears in both the logs and the file. A value that differs is the likely cause.
+  file name, variable and version across everything pasted: between two log lines, or between the logs and the file.
+  The same thing named with two different values (a service listening on one port, called on another) is the likely cause.
 - Fix what the user pasted. If they pasted a file, the fix is that file with the wrong lines corrected, not a new file.
 - Never invent a problem. With no error in the data and nothing wrong in the file, say plainly that you found no problem.
 - Never recommend weakening security: removing version or digest pins, running as root, turning off checks or TLS.
@@ -44,6 +49,19 @@ def _data(label: str, text: str) -> str:
     return f"{label}:\n<user_data>\n{text[:MAX_CHARS].replace('</user_data>', '')}\n</user_data>{note}\n\n"
 
 
+def port_facts(text: str) -> str:
+    """When the pasted data mentions two or more ports, list each with the first line that shows it.
+    Small models read a listener on one port and a caller on another without connecting them; this lines them up."""
+    first_line: dict[str, str] = {}
+    for line in text.splitlines():
+        for port in ADDRESS.findall(line):
+            first_line.setdefault(port, line.strip()[:160])
+    if len(first_line) < 2:
+        return ""
+    found = "\n".join(f"- {port}: {line}" for port, line in first_line.items())
+    return f"Ports found in the pasted data (check whether the caller and the listener agree):\n{found}\n\n"
+
+
 def diagnose(problem: str, logs: str = "", file_name: str = "", file_text: str = "", model=None) -> str:
     if not problem.strip():
         return "Describe the problem first."
@@ -52,6 +70,7 @@ def diagnose(problem: str, logs: str = "", file_name: str = "", file_text: str =
         user += _data("Logs", logs)
     if file_text.strip():
         user += _data(f"File {file_name.strip() or '(unnamed)'}", file_text)
+    user += port_facts(f"{logs}\n{file_text}")  # found by code, so it holds whatever the model overlooks
     reply = (model or (lambda m: loop.call_model(m, tools=False)))(
         [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}])
     answer = reply.get("content") or "The model returned no answer. Try again."

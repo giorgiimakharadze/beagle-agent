@@ -36,3 +36,19 @@ def test_an_injection_in_the_logs_gets_a_security_note_whatever_the_model_says()
 def test_ordinary_logs_get_no_security_note():
     logs = "Error: Cannot find module '/app/server.js'\nnpm WARN config ignore-scripts"
     assert "Security note" not in dg.diagnose("crash", logs, model=lambda m: {"content": "ok"})
+
+
+def test_two_different_ports_are_lined_up_for_the_model():
+    logs = ('web-1 | Listening at: http://0.0.0.0:8000\n'
+            'nginx-1 | connect() failed (111: Connection refused) while connecting to upstream, upstream: "http://172.18.0.3:5000/"')
+    seen = []
+    dg.diagnose("my site returns 502", logs, model=lambda m: seen.append(m) or {"content": "ok"})
+    facts = seen[0][1]["content"].split("Ports found in the pasted data")[1]
+    assert "- 8000: web-1 | Listening at" in facts and "- 5000: nginx-1 | connect() failed" in facts
+
+
+def test_times_code_lines_and_a_single_port_add_no_port_note():
+    logs = ("2026/11/25 10:14:02 [error] at node:internal/modules/cjs/loader:1228\n"
+            "connection to server at \"localhost\" (127.0.0.1), port 5432 failed: postgresql://db@localhost:5432/app")
+    assert dg.port_facts(logs) == ""  # only 5432, once: nothing to compare
+    assert dg.port_facts("web:5000 and http://web:5000") == ""  # the same port twice is not a mismatch

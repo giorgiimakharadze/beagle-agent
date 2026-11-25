@@ -4,3 +4,4 @@ __pycache__/
 audit.jsonl
 .claude
 CLAUDE.md
+*.egg-info/

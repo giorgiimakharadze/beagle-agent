@@ -30,6 +30,25 @@ python score.py 5                  # score the agent on all scenarios, 5 runs ea
 python -m pytest                   # tests
 ```
 
+## In your terminal
+
+```bash
+pip install -e .                   # installs the `beagle` command (from a clone of this repo)
+beagle scenarios                   # list the demo incidents
+beagle investigate 01              # investigate one, step by step; rollbacks ask [y/N]
+beagle review Dockerfile           # check a file: verdict, real issues, optional improvements
+beagle diagnose "pod keeps crashing" --logs crash.log --file deployment.yaml
+kubectl logs my-pod | beagle diagnose "pod keeps crashing"   # piped logs work too
+beagle generate "workflow that runs pytest on every push" --out .github/workflows/ci.yml
+beagle web                         # start the web page
+```
+
+`generate` checks the new file when a checker is installed (actionlint for GitHub workflows, terraform for
+Terraform syntax, hadolint for Dockerfiles), gives the model one retry with the checker's errors, and asks before saving.
+
+Beagle only reads what you hand it: it never runs commands on your system, and writes a file only after you say yes.
+Bring your own model: a local server, or your own API key in the variables below.
+
 ## Model settings
 
 By default Beagle talks to a local OpenAI-compatible server on `http://127.0.0.1:8080/v1` (e.g. `start_server_qwen.ps1`).

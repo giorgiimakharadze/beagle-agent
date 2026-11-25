@@ -1,4 +1,5 @@
 """Where the demo data lives and which scenario is active."""
+import json
 import os
 from contextvars import ContextVar
 from pathlib import Path
@@ -19,3 +20,17 @@ def scenario_dir() -> Path:
     if not path.is_dir():
         raise FileNotFoundError(f"Scenario folder not found: {path}")
     return path
+
+
+def scenarios() -> list[str]:
+    return sorted(p.name for p in SCENARIOS_DIR.iterdir() if p.is_dir())
+
+
+def find_scenario(prefix: str) -> str | None:
+    """A scenario by its number or full name: "02" -> "02_red_herring". Only names from the folder can come back."""
+    return next((name for name in scenarios() if name.startswith(prefix)), None) if prefix else None
+
+
+def scenario_info(name: str) -> dict:
+    """The alert the agent sees: id, title, text."""
+    return json.loads((SCENARIOS_DIR / name / "scenario.json").read_text(encoding="utf-8"))

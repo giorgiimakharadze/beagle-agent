@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beagle-oncall"
+version = "0.1.0"
+description = "On-call agent that sniffs out the cause, waits for your nod"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[project.scripts]
+beagle = "agent.cli:main"
+
+[tool.setuptools]
+packages = ["agent", "agent.safety", "agent.tools"]
+py-modules = ["app"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }

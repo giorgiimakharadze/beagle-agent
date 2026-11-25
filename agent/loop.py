@@ -170,10 +170,10 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:  # python -m agent.loop 02  (a number or a full scenario name)
-        found = sorted(p.name for p in config.SCENARIOS_DIR.glob(f"{sys.argv[1]}*") if p.is_dir())
+        found = config.find_scenario(sys.argv[1])
         if not found:
-            sys.exit(f"No scenario '{sys.argv[1]}'. Choose from: {', '.join(p.name for p in config.SCENARIOS_DIR.iterdir() if p.is_dir())}")
-        os.environ["SCENARIO"] = found[0]
+            sys.exit(f"No scenario '{sys.argv[1]}'. Choose from: {', '.join(config.scenarios())}")
+        os.environ["SCENARIO"] = found
     alert = load_json("scenario.json")["text"]
     console.print(f"[bold red]{escape(alert)}[/bold red]")
     console.print(f"\n[bold green]{escape(run(alert))}[/bold green]")
