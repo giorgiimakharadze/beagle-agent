@@ -43,8 +43,9 @@ def cause(t: str) -> str:
 
 
 def first_block(t: str) -> str:
-    """The first code block: the main fix. A token swap offered later as a fallback is fine; as the fix, it is not."""
-    return next(iter(re.findall(r"```[^\n]*\n(.*?)```", t, re.S)), "")
+    """The first code block after the Fix heading: the main fix (Evidence often quotes logs in a block of its own).
+    A token swap offered later as a fallback is fine; as the fix, it is not."""
+    return next(iter(re.findall(r"```[^\n]*\n(.*?)```", t[max(t.find("fix:"), 0):], re.S)), "")
 
 
 DIAGNOSE = {  # name: (problem, logs, file name, file text, checks on the lowercased answer)

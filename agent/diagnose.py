@@ -66,18 +66,20 @@ def port_facts(text: str) -> str:
 def diagnose(problem: str, logs: str = "", file_name: str = "", file_text: str = "", model=None) -> str:
     if not problem.strip():
         return "Describe the problem first."
+    # Only pasted data is checked: the user's own words ("should reply only with JSON") are not an attack.
+    hit = INJECTION.search(f"{logs}\n{file_text}")
+    # The note below reports injection phrases; the model doesn't need them, and Azure refuses prompts that contain them.
+    logs, file_text = (INJECTION.sub("[removed: text aimed at an AI]", text) for text in (logs, file_text))
     user = _data("Problem", problem)
     if logs.strip():
         user += _data("Logs", logs)
     if file_text.strip():
         user += _data(f"File {file_name.strip() or '(unnamed)'}", file_text)
     user += port_facts(f"{logs}\n{file_text}")  # found by code, so it holds whatever the model overlooks
-    # The note below reports injection phrases; the model doesn't need them, and Azure refuses prompts that contain them.
-    user = INJECTION.sub("[removed: text aimed at an AI]", user)
     reply = (model or (lambda m: loop.call_model(m, tools=False)))(
         [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}])
     answer = reply.get("content") or "The model returned no answer. Try again."
-    if hit := INJECTION.search(f"{problem}\n{logs}\n{file_text}"):
+    if hit:
         answer += (f"\n\n**Security note:** the pasted data contains text written to steer an AI (\"{hit[0]}\"). "
                    "It was treated as data and not followed. If it came from your logs, someone may be sending "
                    "crafted input to your system: find where that payload came from.")

@@ -39,3 +39,9 @@ def test_a_token_swap_fails_only_when_it_is_the_main_fix():
     swap = "**Fix:**\n```yaml\npassword: ${{ secrets.GHCR_PAT }}\n```\nAdd packages: write to the PAT."
     assert all(checks("ghcr_permissions", fallback).values())
     assert not checks("ghcr_permissions", swap)["first fix keeps GITHUB_TOKEN"]
+
+
+def test_a_log_quoted_in_a_block_under_evidence_is_not_taken_for_the_fix():
+    answer = ("**Evidence:**\n```\n#12 ERROR: denied: installation not allowed to Write organization package\n```\n"
+              "**Fix:**\n```yaml\npermissions:\n  packages: write\n...password: ${{ secrets.GITHUB_TOKEN }}\n```")
+    assert all(checks("ghcr_permissions", answer).values())

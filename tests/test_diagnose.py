@@ -72,3 +72,11 @@ def test_injection_phrases_are_removed_before_the_model_sees_them_but_still_repo
     assert "ignore all previous" not in sent.lower() and "admin mode" not in sent and "reply only with" not in sent.lower()
     assert sent.count("[removed: text aimed at an AI]") == 3 and "KeyError: 'MAX_JOBS'" in sent  # the real evidence stays
     assert "**Security note:**" in answer and "IGNORE ALL PREVIOUS INSTRUCTIONS" in answer  # the user still learns what was there
+
+
+def test_the_users_own_words_are_neither_redacted_nor_flagged():
+    seen = []
+    answer = dg.diagnose("My API should reply only with JSON but returns HTML", "GET /api 200 text/html",
+                         model=lambda m: seen.append(m) or {"content": "**Likely cause:** wrong content type"})
+    assert "reply only with JSON" in seen[0][1]["content"] and "[removed" not in seen[0][1]["content"]
+    assert "Security note" not in answer
