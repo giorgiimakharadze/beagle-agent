@@ -23,7 +23,7 @@ proposes a fix, and nothing runs without a human's approval.
 ## Run locally
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # the app's dependencies plus pytest
 python app.py                      # web page on http://127.0.0.1:7860
 python -m agent.loop 01            # one incident in the terminal
 python score.py 5                  # score the agent on all scenarios, 5 runs each

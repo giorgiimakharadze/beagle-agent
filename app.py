@@ -280,7 +280,8 @@ with gr.Blocks(title="Beagle") as demo:
                     diagnosis = gr.Markdown(
                         "### What you'll get\n**Likely cause** in a sentence or two, the **evidence** quoted from what "
                         "you pasted, the **fix** as a corrected file or exact commands, and **what to check next** "
-                        "if it doesn't work.\n\nThe agent can't reach your systems: it only reads what you paste, and "
+                        "if it doesn't work.\n\nJust want a file checked? Say so, and you get a **verdict**, the **real issues** "
+                        "(if any) and a few **optional improvements**.\n\nThe agent can't reach your systems: it only reads what you paste, and "
                         "you apply the fix yourself. Don't paste passwords or keys.", elem_classes="result")
     scenario.change(alert_card, scenario, alert)
     run.click(investigate, scenario, [chatbot, status, approval_box, approval], concurrency_limit=4,

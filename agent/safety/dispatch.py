@@ -3,12 +3,15 @@
 Allowlist (the registry), approval gate for write tools, audit log, and data wrapping.
 """
 import json
+import os
 from datetime import datetime, timezone
+from pathlib import Path
 
 from .. import config
 from ..tools import TOOLS
 
-AUDIT_PATH = config.PROJECT_ROOT / "audit.jsonl"
+# The container's code is read-only, so it sets AUDIT_PATH to a writable folder.
+AUDIT_PATH = Path(os.environ.get("AUDIT_PATH") or config.PROJECT_ROOT / "audit.jsonl")
 
 
 def ask_user(command: str) -> bool:

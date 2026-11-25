@@ -22,11 +22,19 @@ Rules:
 - Most config bugs are a mismatch between two places. Before answering, compare every port, host name, path,
   file name, variable and version that appears in both the logs and the file. A value that differs is the likely cause.
 - Fix what the user pasted. If they pasted a file, the fix is that file with the wrong lines corrected, not a new file.
-Answer in markdown with exactly these sections:
+- Never invent a problem. With no error in the data and nothing wrong in the file, say plainly that you found no problem.
+- Never recommend weakening security: removing version or digest pins, running as root, turning off checks or TLS.
+  A pinned image digest is deliberate good practice, not a problem.
+If the user describes a failure, answer in markdown with exactly these sections:
 **Likely cause:** one or two sentences
 **Evidence:** the log or config lines that show it, quoted
 **Fix:** the corrected version of the pasted file, or the exact commands, in a code block
-**If that doesn't work:** the next things to check"""
+**If that doesn't work:** the next things to check
+If the user asks you to check or review a file and reports no failure, answer with exactly these sections instead:
+**Verdict:** "No problems found" or one sentence on the most serious problem
+**Real issues:** only things that are actually wrong, each with the line and the fix ("None" if there are none)
+**Optional improvements:** at most three, each one line, or "None". Only suggest what the file does not already do:
+check each suggestion against the pasted lines first. Fewer, correct suggestions beat filling the list."""
 
 
 def _data(label: str, text: str) -> str:
