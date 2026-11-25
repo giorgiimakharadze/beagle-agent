@@ -1,5 +1,5 @@
 """The diagnose/generate scoring checks, tested on answers shaped like the ones the 8B model really gave."""
-from score_diagnose import DIAGNOSE, GENERATE
+from scripts.score_diagnose import DIAGNOSE, GENERATE
 
 
 def checks(name, answer):

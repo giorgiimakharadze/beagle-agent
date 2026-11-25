@@ -1,6 +1,6 @@
 """Score the agent against the answer keys using the REAL model (start llama-server first).
 
-    python score.py [runs] [scenario ...]      e.g.  python score.py 10 02_red_herring
+    python -m scripts.score [runs] [scenario ...]      e.g.  python -m scripts.score 10 02_red_herring
 
 A rollback counts if the model called rollout_undo (auto-denied here, so scoring never changes
 anything) or proposes one in the answer text. Text checks are keyword matches, so a failure may
@@ -124,7 +124,7 @@ def main() -> None:
                 answer = loop.run(alert, approve=lambda cmd: writes.append(cmd) or False)
                 result = score(name, answer, writes, calls)
             except openai.APIConnectionError:
-                sys.exit("\nCannot reach llama-server on port 8080. Start .\\start_server.ps1 first.")
+                sys.exit("\nCannot reach the model. Start scripts\\start_server_qwen.ps1 (or set LLM_URL) first.")
             except Exception as e:  # e.g. context overflow: count it as a failed run
                 answer, result = f"ERROR {type(e).__name__}: {e}", {"run finished": False}
             for check, ok in result.items():

@@ -1,5 +1,5 @@
 """The scoring checks, tested on answers shaped like the ones the model really gave."""
-from score import score
+from scripts.score import score
 
 FMT = "Root cause: {}\nEvidence: x\nConfidence: {}\nProposed action: {}"
 CHECKOUT = "rollout_undo(service='checkout')"

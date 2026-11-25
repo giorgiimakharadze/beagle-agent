@@ -1,6 +1,6 @@
 """Generate the demo scenarios (one shared world: checkout, payments, inventory).
 
-Run from the project root:  python gen_scenarios.py
+Run from the project root:  python -m scripts.gen_scenarios
 Writes demo/scenarios/<scenario>/ with logs, metrics, deploys, traces,
 scenario.json (what the agent sees). Answer keys (what the agent must NEVER see)
 go to demo/keys/<scenario>.json, outside the scenario folders.

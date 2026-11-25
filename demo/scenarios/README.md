@@ -17,4 +17,4 @@ Each folder holds `logs.jsonl`, `metrics.json`, `deploys.json`, `traces.json`, a
 Scenarios 01, 04, 06 and 07 also have a `source/` folder (`checkout/pricing.py`, `.github/workflows/ci.yml`, `infra/main.tf`)
 for the `read_file` / `propose_patch` tools.
 
-Regenerate everything with `python gen_scenarios.py` from the project root.
+Regenerate everything with `python -m scripts.gen_scenarios` from the project root.

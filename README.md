@@ -26,9 +26,15 @@ proposes a fix, and nothing runs without a human's approval.
 pip install -r requirements-dev.txt   # the app's dependencies plus pytest
 python app.py                      # web page on http://127.0.0.1:7860
 python -m agent.loop 01            # one incident in the terminal
-python score.py 5                  # score the agent on all scenarios, 5 runs each
+python -m scripts.score 5          # score the agent on all scenarios, 5 runs each
+python -m scripts.score_diagnose 3 # score diagnosis and file generation, 3 runs each
+python -m scripts.gen_scenarios    # rebuild the demo scenarios
 python -m pytest                   # tests
 ```
+
+Project layout: `agent/` is the agent (loop, tools, safety gate, CLI), `app.py` the web page, `tests/` the tests,
+`scripts/` the scorers, the scenario generator and the local model server scripts, `demo/` the scenarios and answer
+keys, `docs/` the diagrams.
 
 ## In your terminal
 
@@ -51,7 +57,7 @@ Bring your own model: a local server, or your own API key in the variables below
 
 ## Model settings
 
-By default Beagle talks to a local OpenAI-compatible server on `http://127.0.0.1:8080/v1` (e.g. `start_server_qwen.ps1`).
+By default Beagle talks to a local OpenAI-compatible server on `http://127.0.0.1:8080/v1` (e.g. `scripts\start_server_qwen.ps1`).
 For a cloud model set:
 
 | Variable | Meaning |

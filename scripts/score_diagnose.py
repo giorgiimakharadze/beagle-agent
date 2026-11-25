@@ -1,6 +1,6 @@
 """Score the "own problem" diagnoses and file generation with the REAL model, like score.py does for incidents.
 
-    python score_diagnose.py [runs] [case ...]      e.g.  python score_diagnose.py 3 logs_only_502
+    python -m scripts.score_diagnose [runs] [case ...]      e.g.  python -m scripts.score_diagnose 3 logs_only_502
 
 Checks are keyword matches on the answer, so a failure may be a wording miss: read the printed answers.
 """
