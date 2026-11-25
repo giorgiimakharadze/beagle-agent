@@ -1,0 +1,78 @@
+"""The web page's run logic: per-session scenario, live steps, approvals from a button."""
+import threading
+from types import SimpleNamespace
+
+import pytest
+
+gr = pytest.importorskip("gradio")
+import openai  # noqa: E402
+import app  # noqa: E402
+from agent import config, loop  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch, tmp_path):
+    monkeypatch.setattr("agent.safety.dispatch.AUDIT_PATH", tmp_path / "audit.jsonl")
+
+
+def scripted_model(*replies):
+    it = iter(replies)
+    return lambda messages: next(it)
+
+
+def call(name, arguments):
+    return {"content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": name, "arguments": arguments}}]}
+
+
+def test_a_run_shows_the_alert_each_tool_call_and_the_answer(monkeypatch):
+    monkeypatch.setattr(loop, "call_model", scripted_model(call("get_recent_deploys", "{}"), {"content": "Root cause: payments"}))
+    chat, status, _, _ = list(app.investigate("05_slow_dependency", SimpleNamespace(session_hash="s1")))[-1]
+    assert "p95 latency" in chat[0]["content"]  # 05's alert, not the env var's scenario
+    assert chat[1]["metadata"]["title"] == "Step 1 · Checked recent deploys" and "Restyle checkout button" in chat[1]["content"]
+    assert chat[-1]["content"] == "### Result\n**What went wrong:** Payments"  # marked as the result, friendly names
+    assert status.startswith("**Done** in 1 step.")
+
+
+def test_a_rollback_waits_for_the_button(monkeypatch):
+    monkeypatch.setattr(loop, "call_model", scripted_model(call("rollout_undo", '{"service": "checkout"}'), {"content": "done"}))
+    steps = app.investigate("01_bad_deploy", SimpleNamespace(session_hash="s2"))
+    next(steps)  # the alert
+    chat, status, panel, text = next(steps)  # the approval question: the panel appears, in plain words
+    assert panel["visible"] and "roll back **checkout**" in text and status.startswith("**Waiting for you")
+    threading.Timer(0.1, app.decide, (False, SimpleNamespace(session_hash="s2"))).start()
+    chat, status, panel, text = list(steps)[-1]
+    assert any(m["content"] == "You denied the action." for m in chat) and not panel["visible"]
+
+
+def test_a_model_that_cannot_be_reached_gets_a_plain_message(monkeypatch):
+    def down(messages):
+        raise openai.APIConnectionError(request=None)
+    monkeypatch.setattr(loop, "call_model", down)
+    chat, status, _, _ = list(app.investigate("01_bad_deploy", SimpleNamespace(session_hash="s4")))[-1]
+    assert "Can't reach the model" in chat[-1]["content"] and status.startswith("**Stopped")
+
+
+def test_a_scenario_name_from_the_browser_cannot_leave_the_scenarios_folder():
+    with pytest.raises(gr.Error):
+        next(app.investigate("../../agent", SimpleNamespace(session_hash="s3")))
+
+
+def test_the_per_thread_scenario_wins_over_the_env_var(monkeypatch):
+    monkeypatch.setenv("SCENARIO", "01_bad_deploy")
+    seen = []
+    def work():
+        config.CURRENT_SCENARIO.set("06_ci_failure")
+        seen.append(config.scenario_name())
+    t = threading.Thread(target=work)
+    t.start(); t.join()
+    assert seen == ["06_ci_failure"] and config.scenario_name() == "01_bad_deploy"  # other threads unaffected
+
+
+def test_the_result_reads_cause_and_action_first_with_friendly_names():
+    six = ("Deploy match: yes\nOne clear cause: yes\nRoot cause: deploy #212 broke apply_discount\n"
+           "Evidence: KeyError at pricing.py:25\nConfidence: high\nProposed action: roll back checkout to #211")
+    lines = app._answer("Let me summarise.\n" + six).split("\n\n")
+    assert lines[0] == "### Result\n**What went wrong:** Deploy #212 broke apply_discount"
+    assert lines[1] == "**Recommended action:** Roll back checkout to #211"
+    assert "**Caused by a recent deploy?** Yes" in lines and lines[-1] == "---\nLet me summarise."
+    assert app._answer("no idea") == "### Result\nno idea"  # not the six-line format: shown as it came

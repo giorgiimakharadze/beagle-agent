@@ -46,8 +46,9 @@ Confidence: high, medium or low (low if the root cause is unclear)
 Proposed action: ... (Deploy match yes: roll back that service to its previous deploy, naming the service and ID. Deploy match no: no rollback)"""
 
 
-def call_model(messages: list[dict]) -> dict:
-    """Swap this function to change the model backend. Returns an OpenAI-style assistant message dict."""
+def call_model(messages: list[dict], tools: bool = True) -> dict:
+    """Swap this function to change the model backend. Returns an OpenAI-style assistant message dict.
+    tools=False: no tool list, for answers about data the user pasted (the demo tools would read the wrong system)."""
     # Defaults = local llama-server. For a cloud model set LLM_URL, LLM_MODEL and LLM_API_KEY (any OpenAI-compatible API).
     client = OpenAI(base_url=os.environ.get("LLM_URL", "http://127.0.0.1:8080/v1"),
                     api_key=os.environ.get("LLM_API_KEY", "none"))
@@ -56,10 +57,11 @@ def call_model(messages: list[dict]) -> dict:
     # The limit stops a runaway reply; bigger models also write a summary before the six lines.
     limits = ({"reasoning_effort": effort, "max_completion_tokens": 4000} if effort
               else {"temperature": 0.2, "max_tokens": 1000})
+    if tools:
+        limits["tools"] = tool_schemas()
 
     def create(msgs):
-        return client.chat.completions.create(model=os.environ.get("LLM_MODEL", "any-name"), messages=msgs,
-                                              tools=tool_schemas(), **limits)
+        return client.chat.completions.create(model=os.environ.get("LLM_MODEL", "any-name"), messages=msgs, **limits)
     try:
         resp = create(messages)
     except BadRequestError as e:  # Groq rejects a malformed tool call server-side instead of passing it through

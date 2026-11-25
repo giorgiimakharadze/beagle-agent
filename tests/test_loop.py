@@ -282,3 +282,21 @@ def test_a_reply_cut_off_by_the_length_limit_says_so(monkeypatch):
 
     monkeypatch.setattr(loop, "OpenAI", FakeClient)
     assert loop.call_model([])["content"] == "\n[cut off: reply hit the length limit]"
+
+
+def test_call_model_without_tools_sends_no_tool_list(monkeypatch):
+    sent = []
+
+    class FakeClient:
+        def __init__(self, base_url, api_key):
+            self.chat = type("C", (), {"completions": self})
+
+        def create(self, **kwargs):
+            sent.append(kwargs)
+            msg = type("M", (), {"model_dump": lambda self, **k: {"content": "ok"}})()
+            return type("R", (), {"choices": [type("Ch", (), {"message": msg})()]})()
+
+    monkeypatch.setattr(loop, "OpenAI", FakeClient)
+    loop.call_model([], tools=False)
+    loop.call_model([])
+    assert "tools" not in sent[0] and sent[1]["tools"]
