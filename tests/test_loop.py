@@ -269,3 +269,16 @@ def test_reasoning_models_get_their_own_parameters(monkeypatch):
     monkeypatch.setenv("LLM_REASONING_EFFORT", "low")
     loop.call_model([])
     assert sent[-1]["reasoning_effort"] == "low" and "temperature" not in sent[-1] and "max_tokens" not in sent[-1]
+
+
+def test_a_reply_cut_off_by_the_length_limit_says_so(monkeypatch):
+    class FakeClient:
+        def __init__(self, base_url, api_key):
+            self.chat = type("C", (), {"completions": self})
+
+        def create(self, **kwargs):  # a reasoning model that spent the whole limit thinking: empty visible reply
+            msg = type("M", (), {"model_dump": lambda self, **k: {}})()
+            return type("R", (), {"choices": [type("Ch", (), {"message": msg, "finish_reason": "length"})()]})()
+
+    monkeypatch.setattr(loop, "OpenAI", FakeClient)
+    assert loop.call_model([])["content"] == "\n[cut off: reply hit the length limit]"

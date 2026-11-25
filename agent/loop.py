@@ -71,6 +71,8 @@ def call_model(messages: list[dict]) -> dict:
     msg = resp.choices[0].message.model_dump(exclude_none=True)
     if msg.get("content"):  # Qwen3 can leave a (empty) think block even with thinking off: drop it
         msg["content"] = re.sub(r"(?s)^.*?</think>\s*", "", msg["content"])
+    if getattr(resp.choices[0], "finish_reason", None) == "length":  # cut off (or empty, if reasoning used it all): say so
+        msg["content"] = (msg.get("content") or "") + "\n[cut off: reply hit the length limit]"
     return msg
 
 
