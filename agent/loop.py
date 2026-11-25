@@ -7,7 +7,7 @@ import os
 import re
 import sys
 
-from openai import OpenAI
+from openai import BadRequestError, OpenAI
 from rich.console import Console
 from rich.markup import escape  # log text is data: its [brackets] must not be read as rich tags
 
@@ -51,9 +51,23 @@ def call_model(messages: list[dict]) -> dict:
     # Defaults = local llama-server. For a cloud model set LLM_URL, LLM_MODEL and LLM_API_KEY (any OpenAI-compatible API).
     client = OpenAI(base_url=os.environ.get("LLM_URL", "http://127.0.0.1:8080/v1"),
                     api_key=os.environ.get("LLM_API_KEY", "none"))
-    resp = client.chat.completions.create(model=os.environ.get("LLM_MODEL", "any-name"), messages=messages,
-                                          tools=tool_schemas(), temperature=0.2,
-                                          max_tokens=500)  # the six-line answer is ~200 tokens; a runaway reply must stop
+    effort = os.environ.get("LLM_REASONING_EFFORT")  # set (e.g. "low") for reasoning models such as GPT-5
+    # Reasoning models reject temperature and max_tokens, and their hidden reasoning counts toward the limit.
+    # The limit stops a runaway reply; bigger models also write a summary before the six lines.
+    limits = ({"reasoning_effort": effort, "max_completion_tokens": 4000} if effort
+              else {"temperature": 0.2, "max_tokens": 1000})
+
+    def create(msgs):
+        return client.chat.completions.create(model=os.environ.get("LLM_MODEL", "any-name"), messages=msgs,
+                                              tools=tool_schemas(), **limits)
+    try:
+        resp = create(messages)
+    except BadRequestError as e:  # Groq rejects a malformed tool call server-side instead of passing it through
+        if "failed_generation" not in str(e):
+            raise
+        console.print(f"[red]Malformed tool call rejected by the server, asking again: {escape(str(e)[:300])}[/red]")
+        resp = create(messages + [{"role": "user", "content": "Your last tool call was malformed. "
+                                   "Call the tool again with valid JSON arguments, or give the final answer."}])
     msg = resp.choices[0].message.model_dump(exclude_none=True)
     if msg.get("content"):  # Qwen3 can leave a (empty) think block even with thinking off: drop it
         msg["content"] = re.sub(r"(?s)^.*?</think>\s*", "", msg["content"])

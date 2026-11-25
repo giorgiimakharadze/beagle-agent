@@ -226,3 +226,46 @@ def test_a_workflow_file_named_in_the_answer_is_opened_too(monkeypatch):
     model = scripted({"content": answer}, {"content": "no idea"})
     loop.run("alert", model)
     assert model.seen[1][-2]["content"].startswith("Here is .github/workflows/ci.yml:")
+
+
+def test_a_tool_call_the_server_rejects_is_asked_for_again(monkeypatch):
+    from openai import BadRequestError
+    sent = []
+
+    class FakeClient:
+        def __init__(self, base_url, api_key):
+            self.chat = type("C", (), {"completions": self})
+
+        def create(self, messages, **kwargs):
+            sent.append(messages)
+            if len(sent) == 1:
+                err = BadRequestError.__new__(BadRequestError)  # skip the HTTP response the real one carries
+                Exception.__init__(err, "Error code: 400 - Failed to call a function. See 'failed_generation'")
+                raise err
+            msg = type("M", (), {"model_dump": lambda self, **k: {"content": "ok"}})()
+            return type("R", (), {"choices": [type("Ch", (), {"message": msg})()]})()
+
+    monkeypatch.setattr(loop, "OpenAI", FakeClient)
+    assert loop.call_model([{"role": "user", "content": "alert"}]) == {"content": "ok"}
+    assert "malformed" in sent[1][-1]["content"] and len(sent[0]) == 1  # retried once, caller's list untouched
+
+
+def test_reasoning_models_get_their_own_parameters(monkeypatch):
+    sent = []
+
+    class FakeClient:
+        def __init__(self, base_url, api_key):
+            self.chat = type("C", (), {"completions": self})
+
+        def create(self, **kwargs):
+            sent.append(kwargs)
+            msg = type("M", (), {"model_dump": lambda self, **k: {"content": "ok"}})()
+            return type("R", (), {"choices": [type("Ch", (), {"message": msg})()]})()
+
+    monkeypatch.setattr(loop, "OpenAI", FakeClient)
+    monkeypatch.delenv("LLM_REASONING_EFFORT", raising=False)
+    loop.call_model([])
+    assert sent[-1]["temperature"] == 0.2 and "reasoning_effort" not in sent[-1]  # local Qwen: unchanged
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "low")
+    loop.call_model([])
+    assert sent[-1]["reasoning_effort"] == "low" and "temperature" not in sent[-1] and "max_tokens" not in sent[-1]
