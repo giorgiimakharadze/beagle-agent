@@ -59,7 +59,8 @@ def port_facts(text: str) -> str:
     if len(first_line) < 2:
         return ""
     found = "\n".join(f"- {port}: {line}" for port, line in first_line.items())
-    return f"Ports found in the pasted data (check whether the caller and the listener agree):\n{found}\n\n"
+    # The lines are pasted log text, so they get the same data wrapper as the logs themselves.
+    return _data("Ports found in the pasted data (check whether the caller and the listener agree)", found)
 
 
 def diagnose(problem: str, logs: str = "", file_name: str = "", file_text: str = "", model=None) -> str:
