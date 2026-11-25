@@ -1,2 +1,0 @@
-web-1 | Listening at: http://0.0.0.0:8000
-nginx-1 | connect() failed (111: Connection refused) while connecting to upstream, upstream: "http://172.18.0.3:5000/"

@@ -5,3 +5,4 @@ audit.jsonl
 .claude
 CLAUDE.md
 *.egg-info/
+*.log

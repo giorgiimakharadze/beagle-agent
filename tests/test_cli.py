@@ -61,7 +61,8 @@ def test_piped_logs_are_diagnosed_with_the_named_file(monkeypatch, tmp_path, cap
     cli.main(["diagnose", "container restarts", "--file", str(tmp_path / "Dockerfile")])
     sent = model.seen[0][1]["content"]
     assert "Cannot find module" in sent and "File Dockerfile:" in sent and "CMD node /app/server.js" in sent
-    assert "Likely cause" in capsys.readouterr().out
+    shown = capsys.readouterr()
+    assert "Likely cause" in shown.out and "Reading logs from standard input" in shown.err  # the hint stays off stdout
 
 
 def test_review_asks_for_a_review_not_a_failure(monkeypatch, tmp_path):

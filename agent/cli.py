@@ -70,8 +70,12 @@ def cmd_investigate(args) -> None:
 
 
 def cmd_diagnose(args) -> None:
-    # Piped input (kubectl logs x | beagle diagnose ...) counts as the logs.
-    logs = _read(args.logs) if args.logs else ("" if sys.stdin.isatty() else sys.stdin.read())
+    logs = _read(args.logs) if args.logs else ""
+    if not args.logs and not sys.stdin.isatty():  # piped input (kubectl logs x | beagle diagnose ...) counts as the logs
+        # Git Bash and scripts also look "piped" with nothing coming: say what it waits for, so it never looks frozen.
+        print("Reading logs from standard input... (nothing to pipe? press Ctrl+D, or Ctrl+Z then Enter on Windows)",
+              file=sys.stderr)
+        logs = sys.stdin.read()
     file_text = _read(args.file) if args.file else ""
     console.print(Markdown(diagnose(args.problem, logs, Path(args.file).name if args.file else "", file_text)))
 

@@ -10,6 +10,13 @@ ENV PATH=/opt/venv/bin:$PATH
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+# actionlint checks generated GitHub workflows. Pinned version, and the build fails if the download doesn't match its checksum.
+ARG ACTIONLINT_VERSION=1.7.12
+ARG ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+ADD https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz /tmp/actionlint.tgz
+RUN echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tgz" | sha256sum -c - \
+  && tar -xzf /tmp/actionlint.tgz -C /usr/local/bin actionlint
+
 FROM ${PYTHON_IMAGE} AS runtime
 LABEL org.opencontainers.image.title="Beagle" \
   org.opencontainers.image.description="On-call agent that sniffs out the cause, waits for your nod"
@@ -26,6 +33,7 @@ ENV PATH=/opt/venv/bin:$PATH \
 RUN useradd --create-home --uid 1000 beagle && mkdir /data && chown beagle /data
 
 COPY --from=build /opt/venv /opt/venv
+COPY --from=build /usr/local/bin/actionlint /usr/local/bin/actionlint
 WORKDIR /app
 COPY app.py beagle.svg ./
 COPY agent/ agent/
