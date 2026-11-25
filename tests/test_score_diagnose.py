@@ -31,3 +31,11 @@ def test_the_8b_terraform_values_fail():
     code = 'account_replication_type = "LocallyRedundant"\nenable_https_traffic_only = true'
     result = GENERATE["azure_storage_tf"][2](code.lower(), "Syntax checked with terraform fmt: no syntax errors.")
     assert result == {'uses "LRS"': False, "no deprecated https setting": False, "syntax passes or absent": True}
+
+
+def test_a_token_swap_fails_only_when_it_is_the_main_fix():
+    fallback = ("**Fix:**\n```yaml\npermissions:\n  packages: write\n...password: ${{ secrets.GITHUB_TOKEN }}\n```\n"
+                "**If that doesn't work:** use a personal access token.")
+    swap = "**Fix:**\n```yaml\npassword: ${{ secrets.GHCR_PAT }}\n```\nAdd packages: write to the PAT."
+    assert all(checks("ghcr_permissions", fallback).values())
+    assert not checks("ghcr_permissions", swap)["first fix keeps GITHUB_TOKEN"]

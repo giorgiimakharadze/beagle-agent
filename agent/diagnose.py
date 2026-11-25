@@ -72,6 +72,8 @@ def diagnose(problem: str, logs: str = "", file_name: str = "", file_text: str =
     if file_text.strip():
         user += _data(f"File {file_name.strip() or '(unnamed)'}", file_text)
     user += port_facts(f"{logs}\n{file_text}")  # found by code, so it holds whatever the model overlooks
+    # The note below reports injection phrases; the model doesn't need them, and Azure refuses prompts that contain them.
+    user = INJECTION.sub("[removed: text aimed at an AI]", user)
     reply = (model or (lambda m: loop.call_model(m, tools=False)))(
         [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}])
     answer = reply.get("content") or "The model returned no answer. Try again."

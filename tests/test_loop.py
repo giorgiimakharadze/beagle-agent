@@ -300,3 +300,20 @@ def test_call_model_without_tools_sends_no_tool_list(monkeypatch):
     loop.call_model([], tools=False)
     loop.call_model([])
     assert "tools" not in sent[0] and sent[1]["tools"]
+
+
+def test_a_request_blocked_by_the_providers_content_filter_gets_a_plain_answer(monkeypatch):
+    from openai import BadRequestError
+
+    class FakeClient:
+        def __init__(self, base_url, api_key):
+            self.chat = type("C", (), {"completions": self})
+
+        def create(self, **kwargs):
+            err = BadRequestError.__new__(BadRequestError)  # skip the HTTP response the real one carries
+            Exception.__init__(err, "Error code: 400 - The response was filtered due to the prompt triggering "
+                                    "Azure OpenAI's content management policy.")
+            raise err
+
+    monkeypatch.setattr(loop, "OpenAI", FakeClient)
+    assert loop.call_model([], tools=False) == {"content": loop.BLOCKED}
