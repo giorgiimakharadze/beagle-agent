@@ -10,6 +10,7 @@ import contextvars
 import os
 import queue
 import re
+import sys
 import threading
 
 import gradio as gr
@@ -300,6 +301,8 @@ with gr.Blocks(title="Beagle") as demo:
 def main() -> None:
     loop.console.quiet = True  # the page shows the steps
     password = os.environ.get("APP_PASSWORD")
+    if os.environ.get("LLM_API_KEY") and not password:  # a paid key behind an open page lets anyone spend it
+        sys.exit("APP_PASSWORD is not set. With LLM_API_KEY set, the page would be open to anyone: set a password first.")
     demo.launch(auth=("reviewer", password) if password else None, css=CSS, theme=_theme(), footer_links=[],
                 favicon_path=str(ICON))
 

@@ -162,6 +162,11 @@ def test_a_failing_follow_up_does_not_lose_the_final_answer():
     ("Investigate. If a clear cause is found, propose a rollback.", False),
     ("Roll back checkout to #211 if errors continue.", True),
     ("Proposed action: rollout_undo checkout", True),  # Qwen3 names the tool instead of the words
+    # GPT-5-mini's real answer: a refusal, followed by "rollback" later in the same line
+    ("Proposed action: No rollback. Investigate the inventory service (deploy #210); human approval "
+     "required before any deploy rollback.", False),
+    ("**Proposed action:** Do not roll back checkout; escalate to payments.", False),
+    ("Evidence: no rollback happened yet.\nProposed action: Roll back checkout to #211.", True),  # the action line decides
 ])
 def test_rollback_pattern(text, proposes):
     assert loop.proposes_rollback(text) == proposes

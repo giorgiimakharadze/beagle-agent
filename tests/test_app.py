@@ -77,3 +77,21 @@ def test_the_result_reads_cause_and_action_first_with_friendly_names():
     assert lines[1] == "**Recommended action:** Roll back checkout to #211"
     assert "**Caused by a recent deploy?** Yes" in lines and lines[-1] == "---\nLet me summarise."
     assert format_result("no idea") == "### Result\nno idea"  # not the six-line format: shown as it came
+
+
+def test_a_cloud_key_without_a_password_refuses_to_start(monkeypatch):
+    launched = []
+    monkeypatch.setattr(app.demo, "launch", lambda **kw: launched.append(kw))
+    monkeypatch.setattr(loop.console, "quiet", loop.console.quiet)  # main() mutes it; put it back afterwards
+    monkeypatch.setenv("LLM_API_KEY", "a-real-key")
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    with pytest.raises(SystemExit, match="APP_PASSWORD is not set"):
+        app.main()
+    assert launched == []  # never served without a login
+    monkeypatch.setenv("APP_PASSWORD", "amber-kettle-42")
+    app.main()
+    assert launched[0]["auth"] == ("reviewer", "amber-kettle-42")
+    monkeypatch.delenv("LLM_API_KEY")
+    monkeypatch.delenv("APP_PASSWORD")
+    app.main()  # local model, no key: an open page is fine
+    assert launched[1]["auth"] is None

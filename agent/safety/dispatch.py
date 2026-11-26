@@ -10,7 +10,7 @@ from pathlib import Path
 from .. import config
 from ..tools import TOOLS
 
-# The container's code is read-only, so it sets AUDIT_PATH to a writable folder.
+# The container sets AUDIT_PATH=/dev/stdout, so the platform's log system (Azure Log Analytics) keeps the audit.
 AUDIT_PATH = Path(os.environ.get("AUDIT_PATH") or config.PROJECT_ROOT / "audit.jsonl")
 
 

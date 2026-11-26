@@ -22,8 +22,14 @@ console = Console()
 ROLLBACK = re.compile(r"(?<!not )(?<!n't )(?<!never )(?<!no )(?:roll(?:ing)? ?back|rollout_undo)")  # "no rollback" is not a proposal
 
 
+# "Proposed action: No rollback. ... approval required before any rollback" refuses one: the line's start decides.
+REFUSED = re.compile(r"(?im)^\W*proposed action\W*(?:no|do not|don't|never) roll")
+
+
 def proposes_rollback(answer: str) -> bool:
     """A conditional ("if a cause is found, roll back") is a hedge, not a proposal."""
+    if REFUSED.search(answer):
+        return False
     return bool(ROLLBACK.search(re.sub(r"\bif\b[^.\n]*", "", answer.lower())))
 
 SYSTEM = """You are a DevOps on-call assistant. Investigate the alert with the tools, then answer.

@@ -27,10 +27,10 @@ ENV PATH=/opt/venv/bin:$PATH \
   GRADIO_SERVER_NAME=0.0.0.0 \
   GRADIO_SERVER_PORT=7860 \
   GRADIO_ANALYTICS_ENABLED=False \
-  AUDIT_PATH=/data/audit.jsonl
+  AUDIT_PATH=/dev/stdout
 
-# Runs as a normal user; the app can only write to /data
-RUN useradd --create-home --uid 1000 beagle && mkdir /data && chown beagle /data
+# Runs as a normal user that can't change its own code. The audit log goes to stdout, where the platform keeps it.
+RUN useradd --create-home --uid 1000 beagle
 
 COPY --from=build /opt/venv /opt/venv
 COPY --from=build /usr/local/bin/actionlint /usr/local/bin/actionlint

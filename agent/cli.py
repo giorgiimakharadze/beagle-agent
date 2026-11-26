@@ -89,8 +89,8 @@ def cmd_review(args) -> None:
 def cmd_generate(args) -> None:
     out = Path(args.out) if args.out else None
     result = generate(args.request, out.as_posix() if out else "", _read(args.context) if args.context else "")
-    if not result.code:
-        sys.exit(result.check)
+    if not result.code:  # the notes say why, e.g. the provider's safety filter blocked the request
+        sys.exit("\n".join(part for part in (result.notes, result.check) if part))
     console.print(Syntax(result.code, Syntax.guess_lexer(out.name if out else "", result.code), line_numbers=True))
     if result.notes:
         console.print(Markdown(result.notes))

@@ -77,3 +77,11 @@ def test_a_request_without_a_real_description_is_refused_not_guessed():
     for request in ("", "…", "ci yml"):
         result = gen.generate(request, "ci.yml", model=lambda m: 1 / 0)  # the model must not even be asked
         assert result.code == "" and result.check.startswith("Describe the file you need")
+
+
+def test_the_terminal_says_why_no_file_was_written(monkeypatch):
+    from agent import loop
+    monkeypatch.setattr(cli, "generate", lambda request, name, existing: gen.Generated(
+        "", loop.BLOCKED, "The model wrote no file. Try describing it again."))
+    with pytest.raises(SystemExit, match="safety filter blocked"):
+        cli.main(["generate", "a workflow running pytest"])
