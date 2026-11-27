@@ -157,19 +157,26 @@ the reason Beagle shows every generated file before saving it.
 
 ## Deploy
 
-The `Dockerfile` builds in two stages from a Python base image pinned by digest. The app runs as a non-root user and
-can write only to `/data`, where the audit log goes. The image includes actionlint (pinned and checksummed), leaves
-out the scoring answer keys, and has a health check.
+The `Dockerfile` builds in two stages from a Python base image pinned by digest. The app runs as a non-root user that
+can't change its own code, and writes its audit log to stdout, where Azure's Log Analytics keeps it. The image
+includes actionlint (pinned and checksummed), leaves out the scoring answer keys, and has a health check.
 
-It's built for Azure Container Apps:
+The Azure setup is Terraform in `infra/`: resource group, container registry (no admin password), an app identity
+with pull-only rights, Log Analytics, and the Container App (one replica at most, scales to zero). Secrets come from
+environment variables and are stored as Container App secrets:
 
-```bash
-az containerapp up --name beagle --resource-group beagle-rg --location westeurope --source . --ingress external --target-port 7860
-az containerapp update --name beagle --resource-group beagle-rg --min-replicas 0 --max-replicas 1
+```powershell
+$env:ARM_SUBSCRIPTION_ID = (az account show --query id -o tsv)
+$env:TF_VAR_llm_api_key  = "<Foundry key>"
+$env:TF_VAR_app_password = "<reviewer password, 8+ characters>"
+cd infra; terraform init; terraform apply -target=azurerm_container_registry.acr; cd ..
+. .\scripts\build_push.ps1          # builds locally, pushes, sets TF_VAR_image_tag
+cd infra; terraform apply           # prints the URL
 ```
 
-Keep it at one replica: approvals and live steps are held in the process's memory. Store `LLM_API_KEY` and
-`APP_PASSWORD` as Container Apps secrets and point the environment variables at them.
+The image is built locally because ACR Tasks (building inside Azure) is blocked on free-trial subscriptions. Keep it
+at one replica: approvals and live steps are held in the process's memory. `infra/terraform.tfstate` contains the
+secrets in plain text, so it stays out of git.
 
 ## Reproduce the numbers
 

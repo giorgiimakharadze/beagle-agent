@@ -6,3 +6,8 @@ audit.jsonl
 CLAUDE.md
 *.egg-info/
 *.log
+
+# Terraform: local working files and state (the state holds the secrets in plain text)
+.terraform/
+*.tfstate
+*.tfstate.*
