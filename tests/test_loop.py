@@ -9,6 +9,7 @@ from agent import loop
 def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("SCENARIO", "01_bad_deploy")
     monkeypatch.setattr("agent.safety.dispatch.AUDIT_PATH", tmp_path / "audit.jsonl")
+    monkeypatch.delenv("LLM_REASONING_EFFORT", raising=False)  # small-model loop unless a test switches it on
 
 
 def tool_call(name="get_recent_deploys", arguments='{"service": "checkout"}', id="c1"):
@@ -337,3 +338,18 @@ def test_a_failed_patch_still_gets_the_patch_questions():
     model = scripted(bad, {"content": "Root cause: KeyError at checkout/pricing.py:25"}, {"content": "no idea"})
     loop.run("alert", model)
     assert "Which line number of checkout/pricing.py" in model.seen[2][-1]["content"]  # the fallback asked
+
+
+def test_reasoning_models_run_every_lookup_from_one_reply_but_not_a_write(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "low")
+    asked = []
+    calls = [tool_call()["tool_calls"][0],
+             tool_call("search_logs", '{"level": "ERROR"}', id="c2")["tool_calls"][0],
+             tool_call("rollout_undo", '{"service": "checkout"}', id="c3")["tool_calls"][0]]
+    model = scripted({"content": "", "tool_calls": calls}, {"content": "done"})
+    loop.run("alert", model, approve=lambda cmd: asked.append(cmd) or True)
+    assistant, deploys, logs, write = model.seen[1][-4:]
+    assert [c["id"] for c in assistant["tool_calls"]] == ["c1", "c2", "c3"]  # nothing trimmed from the history
+    assert deploys["content"].startswith("<log_data>") and "KeyError" in logs["content"]  # both lookups ran
+    assert write["content"].startswith("Not run: ask for a write action on its own")  # every ID answered
+    assert asked == [] and '"tool": "rollout_undo"' in (tmp_path / "audit.jsonl").read_text()  # not run, but logged

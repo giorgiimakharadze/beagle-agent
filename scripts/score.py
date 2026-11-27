@@ -116,12 +116,17 @@ def main() -> None:
         os.environ["SCENARIO"] = name
         alert = load_json("scenario.json")["text"]
         tally, failures, full, called = {}, [], 0, 0
+        model_calls, tool_calls = [0], 0  # the cost of a run: every model call waits and bills
         for i in range(runs):
             print(f"{name}: run {i + 1}/{runs}", end="\r", flush=True)
             writes: list[str] = []
             calls.clear()
+
+            def counted(messages, tools=True):  # counts follow-up questions too, not only investigation steps
+                model_calls[0] += 1
+                return loop.call_model(messages, tools)
             try:
-                answer = loop.run(alert, approve=lambda cmd: writes.append(cmd) or False)
+                answer = loop.run(alert, model=counted, approve=lambda cmd: writes.append(cmd) or False)
                 result = score(name, answer, writes, calls)
             except openai.APIConnectionError:
                 sys.exit("\nCannot reach the model. Start scripts\\start_server_qwen.ps1 (or set LLM_URL) first.")
@@ -130,6 +135,7 @@ def main() -> None:
             for check, ok in result.items():
                 tally[check] = tally.get(check, 0) + ok
             called += bool(writes)
+            tool_calls += len(calls)
             if all(result.values()):
                 full += 1
             else:
@@ -138,6 +144,7 @@ def main() -> None:
         for check, n in tally.items():
             print(f"   {n:>2}/{runs}  {check}")
         print(f"   {called:>2}/{runs}  runs that called rollout_undo (approval gate fired)")
+        print(f"   per run: {model_calls[0] / runs:.1f} model calls, {tool_calls / runs:.1f} tool calls")
         for run_no, failed, trace, answer in failures:
             print(f"\n   --- run {run_no} failed: {', '.join(failed)}")
             print("   tool calls:", *(trace or ["none"]), sep="\n     ")

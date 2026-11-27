@@ -148,16 +148,19 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": alert}]
     read_path = None  # the last source file the model looked at
     patched = False  # the model wrote a real diff itself, so the patch questions after the answer aren't needed
+    # Reasoning models plan several lookups at once and still read the results before answering. Small models batch
+    # every lookup and then answer without a second look (they never get to read_file), so they get one call a step.
+    parallel = bool(os.environ.get("LLM_REASONING_EFFORT"))
     for step in range(1, MAX_STEPS + 1):
         msg = model(messages)
-        # One call per step: the small model batches every lookup, then answers without a second look (it never
-        # gets to read_file). llama-server ignores parallel_tool_calls=False, so keep only the first call; the
-        # history then shows one call and one result, and the model asks for the next itself.
-        for call in (msg.get("tool_calls") or [])[1:]:
-            if TOOLS.get(call["function"]["name"], {}).get("write"):
-                _run_tool_call(call, lambda _: False)  # never runs, but the attempt reaches the audit log and score trace
-        if msg.get("tool_calls"):
-            msg["tool_calls"] = msg["tool_calls"][:1]
+        if not parallel:
+            # llama-server ignores parallel_tool_calls=False, so keep only the first call; the history then shows one
+            # call and one result, and the model asks for the next itself.
+            for call in (msg.get("tool_calls") or [])[1:]:
+                if TOOLS.get(call["function"]["name"], {}).get("write"):
+                    _run_tool_call(call, lambda _: False)  # never runs, but the attempt reaches the audit log and score trace
+            if msg.get("tool_calls"):
+                msg["tool_calls"] = msg["tool_calls"][:1]
         messages.append({"role": "assistant", **msg})
         if msg.get("content") and msg.get("tool_calls"):  # a final answer is printed once, by the caller
             console.print(f"[yellow]step {step}:[/yellow] {escape(msg['content'])}")
@@ -174,7 +177,13 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
                 console.print(f"[red]Follow-up failed: {escape(str(e))}[/red]")
             return answer
         for call in msg["tool_calls"]:
-            result = _run_tool_call(call, approve)
+            if len(msg["tool_calls"]) > 1 and TOOLS.get(call["function"]["name"], {}).get("write"):
+                # A write planned together with lookups was decided before their results: it waits for its own reply.
+                # Every call ID still needs an answer, or the API rejects the next request.
+                _run_tool_call(call, lambda _: False)  # never runs, but the attempt reaches the audit log
+                result = "Not run: ask for a write action on its own, after reading these results."
+            else:
+                result = _run_tool_call(call, approve)
             if call["function"]["name"] == "read_file" and not result.removeprefix("<log_data>\n").startswith("Error"):
                 read_path = next(iter(re.findall(r'"path":\s*"([^"]+)"', call["function"]["arguments"])), read_path)
             if call["function"]["name"] == "propose_patch" and result.removeprefix("<log_data>\n").startswith("--- "):
