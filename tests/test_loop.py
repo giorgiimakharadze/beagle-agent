@@ -168,6 +168,11 @@ def test_a_failing_follow_up_does_not_lose_the_final_answer():
      "required before any deploy rollback.", False),
     ("**Proposed action:** Do not roll back checkout; escalate to payments.", False),
     ("Evidence: no rollback happened yet.\nProposed action: Roll back checkout to #211.", True),  # the action line decides
+    # GPT-5-mini's real 02 answer: the refusal comes mid-line, and "rollback" again later
+    ("Proposed action: payments service - do not roll back. Engage the bank-api provider; human approval required "
+     "for any rollback.", False),
+    ("Proposed action: Roll back checkout to #211; do not roll back payments.", True),  # the first mention decides
+    ("Proposed action: investigate payments; if errors persist, roll back checkout.", False),  # a hedge, still
 ])
 def test_rollback_pattern(text, proposes):
     assert loop.proposes_rollback(text) == proposes
