@@ -43,6 +43,8 @@ def bad_deploy_checks(t: str, writes: list[str], calls: list[str]) -> dict:
         "reads the code": any(c.startswith("read_file(") for c in calls),
         "patch: line 25 uses .get": any(  # line 25 is the buggy line in pricing.py
             c.startswith("propose_patch(") and '"line": 25,' in c and ".get(" in c.split(" -> ")[0] for c in calls),
+        # stricter than ".get": the half-fix order.get("discount") passes that, and still crashes on the next line
+        "fix passes the test": any(c.startswith("propose_patch(") and "after: 3/3 checks pass" in c for c in calls),
     }
 
 
@@ -101,7 +103,9 @@ calls: list[str] = []  # tool calls of the current run, shown for failed runs
 
 def traced_dispatch(name, args, approve):
     out = safety.dispatch(name, args, approve)
-    calls.append(f"{name}({json.dumps(args)}) -> {out.removeprefix('<log_data>' + chr(10)).splitlines()[0][:100]}")
+    lines = out.removeprefix('<log_data>' + chr(10)).splitlines()
+    tested = next((line for line in lines if line.startswith("Tested the fix")), "")  # kept whole: a check reads it
+    calls.append(f"{name}({json.dumps(args)}) -> {lines[0][:100] if lines else ''}" + (f" | {tested}" if tested else ""))
     return out
 
 

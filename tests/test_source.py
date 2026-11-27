@@ -70,3 +70,32 @@ def test_propose_patch_replaces_a_range_with_several_lines_and_indents_them():
 def test_propose_patch_rejects_a_bad_range():
     assert propose_patch("checkout/pricing.py", 26, "x", end_line=25).startswith("Error:")  # end before start
     assert propose_patch("checkout/pricing.py", 25, "x", end_line=9999).startswith("Error:")  # past the file
+
+
+# ---------------------------------------------------------------- testing a fix
+def test_a_full_fix_is_tested_before_and_after():
+    out = propose_patch("checkout/pricing.py", 25, 'discount = order.get("discount") or {"type": "fixed", "value": 0}')
+    assert "before: FAIL guest order without a discount: KeyError: 'discount' (2/3 checks pass)" in out
+    assert out.rstrip().endswith("after: 3/3 checks pass.")
+
+
+def test_the_half_fix_is_caught_and_the_model_is_told_to_try_again():
+    out = propose_patch("checkout/pricing.py", 25, 'discount = order.get("discount")')
+    assert "after: FAIL guest order without a discount: TypeError" in out and "Call propose_patch again" in out
+
+
+def test_no_test_for_files_without_a_check_or_for_the_check_itself(monkeypatch):
+    assert "Tested the fix" not in propose_patch("checkout/check_pricing.py", 1, '"""changed"""')
+    monkeypatch.setenv("SCENARIO", "06_ci_failure")
+    assert "Tested the fix" not in propose_patch(".github/workflows/ci.yml", 17, "run: pip install -r requirements.txt")
+
+
+def test_the_check_sees_no_secrets_and_stops_after_its_time_limit(monkeypatch, tmp_path):
+    from agent.tools.source import run_check
+    monkeypatch.setenv("LLM_API_KEY", "a-real-key")
+    spy = tmp_path / "check_spy.py"
+    spy.write_text('import os\nprint(os.environ.get("LLM_API_KEY", "no key visible"))\n')
+    assert run_check(spy) == (True, "no key visible")
+    loop = tmp_path / "check_loop.py"
+    loop.write_text("while True:\n    pass\n")
+    assert run_check(loop, timeout=1) == (False, "timed out after 1 s")

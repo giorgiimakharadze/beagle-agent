@@ -101,3 +101,15 @@ def test_the_result_shows_what_the_action_did():
     shown = format_result("Root cause: #212\nProposed action: roll back checkout\nAfter the action: checkout rolled back "
                           "(simulated): error_rate_percent 18.2 -> 0.4. resolved.")
     assert "**After the action:** Checkout rolled back (simulated): error_rate_percent 18.2 -> 0.4. resolved." in shown
+
+
+def test_on_linux_the_web_app_hides_its_environment_from_tested_fixes(monkeypatch):
+    calls = []
+    monkeypatch.setattr(app.demo, "launch", lambda **kw: None)
+    monkeypatch.setattr(loop.console, "quiet", loop.console.quiet)
+    monkeypatch.setattr(app.sys, "platform", "linux")
+    libc = type("Libc", (), {"prctl": staticmethod(lambda *a: calls.append(a))})()
+    monkeypatch.setattr(app.ctypes, "CDLL", lambda name: libc)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    app.main()
+    assert calls == [(4, 0, 0, 0, 0)]  # PR_SET_DUMPABLE off

@@ -53,10 +53,12 @@ def cmd_investigate(args) -> None:
         steps[0] += 1
         lines = out.removeprefix("<log_data>\n").splitlines()
         diff = tool == "propose_patch" and len(lines) > 1  # the fix is the point: show the whole diff, not a summary
+        width = None if tool == "rollout_undo" else 110  # a rollback's line carries its verdict: never cut it
         console.print(f"[green]{escape(step_title(steps[0], tool, tool_args))}[/green]  "
-                      f"[dim]{escape(lines[0][:110] if lines and not diff else '')}[/dim]")
+                      f"[dim]{escape(lines[0][:width] if lines and not diff else '')}[/dim]")
         if diff:
-            console.print(Syntax("\n".join(lines).removesuffix("</log_data>").rstrip(), "diff"))
+            # word_wrap: the test result line is long, and its "after: ..." part is the point
+            console.print(Syntax("\n".join(lines).removesuffix("</log_data>").rstrip(), "diff", word_wrap=True))
         return out
 
     loop.dispatch, loop.console.quiet = traced, True

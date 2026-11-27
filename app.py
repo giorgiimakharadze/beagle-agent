@@ -7,6 +7,7 @@ Model settings are the same as for the CLI (LLM_URL, LLM_MODEL, LLM_API_KEY, LLM
 Set APP_PASSWORD to require a login (user name: reviewer).
 """
 import contextvars
+import ctypes
 import os
 import queue
 import re
@@ -303,6 +304,10 @@ def main() -> None:
     password = os.environ.get("APP_PASSWORD")
     if os.environ.get("LLM_API_KEY") and not password:  # a paid key behind an open page lets anyone spend it
         sys.exit("APP_PASSWORD is not set. With LLM_API_KEY set, the page would be open to anyone: set a password first.")
+    if sys.platform == "linux":
+        # Fixes are tested by running model-written code as this same user. Non-dumpable means that code can't read
+        # this process's environment (and LLM_API_KEY in it) through /proc/<pid>/environ.
+        ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)  # 4 = PR_SET_DUMPABLE
     demo.launch(auth=("reviewer", password) if password else None, css=CSS, theme=_theme(), footer_links=[],
                 favicon_path=str(ICON))
 

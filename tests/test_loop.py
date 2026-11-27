@@ -330,9 +330,9 @@ def test_a_request_blocked_by_the_providers_content_filter_gets_a_plain_answer(m
     assert loop.call_model([], tools=False) == {"content": loop.BLOCKED}
 
 
-def test_no_patch_questions_when_the_model_already_wrote_a_real_patch():
+def test_no_patch_questions_when_the_model_already_wrote_a_working_patch():
     patch = tool_call(name="propose_patch", arguments='{"path": "checkout/pricing.py", "line": 25, '
-                                                      '"new": "discount = order.get(\\"discount\\")"}')
+                                                      '"new": "discount = order.get(\\"discount\\") or {\\"type\\": None}"}')
     model = scripted(patch, {"content": "Root cause: KeyError at checkout/pricing.py:25"})
     assert loop.run("alert", model) == "Root cause: KeyError at checkout/pricing.py:25"
     assert len(model.seen) == 2  # the patch step and the answer: no "which line?" question afterwards
@@ -381,3 +381,23 @@ def test_a_wrong_rollback_by_the_text_path_reports_no_recovery(monkeypatch):
 def test_a_denied_rollback_adds_no_after_the_action_line():
     model = scripted({"content": "Proposed action: Roll back checkout to #211."})
     assert "After the action" not in loop.run("alert", model, approve=lambda cmd: False)
+
+
+HALF_FIX = '{"path": "checkout/pricing.py", "line": 25, "new": "discount = order.get(\\"discount\\")"}'
+FULL_FIX = '{"path": "checkout/pricing.py", "line": 25, "new": "discount = order.get(\\"discount\\") or {\\"type\\": None}"}'
+
+
+def test_a_fix_that_fails_its_test_sends_the_model_back_once_and_a_passing_one_ends_it():
+    model = scripted(tool_call("propose_patch", HALF_FIX), {"content": "Root cause: deploy #212"},
+                     tool_call("propose_patch", FULL_FIX, id="c2"), {"content": "Root cause: deploy #212, fixed"})
+    assert loop.run("alert", model) == "Root cause: deploy #212, fixed"
+    back = model.seen[2][-1]["content"]
+    assert back.startswith("Your fix failed its test: FAIL guest order without a discount: TypeError")
+    assert len(model.seen) == 4  # the fix passed: no patch questions afterwards
+
+
+def test_a_fix_that_still_fails_is_sent_back_only_once():
+    model = scripted(tool_call("propose_patch", HALF_FIX), {"content": "first answer"},
+                     tool_call("propose_patch", HALF_FIX, id="c2"), {"content": "second answer"}, {"content": "no idea"})
+    assert loop.run("alert", model) == "second answer"
+    assert sum("Your fix failed its test" in str(m.get("content")) for m in model.seen[-1]) == 1

@@ -13,7 +13,8 @@ GOOD_04 = FMT.format("v2.4.0 (#212) KeyError in apply_discount. One log line is 
 
 
 READ = 'read_file({"path": "checkout/pricing.py"}) -> 1: """Pricing logic"""'
-PATCH = 'propose_patch({"path": "checkout/pricing.py", "line": 25, "new": "discount = order.get(\\"discount\\")"}) -> --- a/x'
+PATCH = ('propose_patch({"path": "checkout/pricing.py", "line": 25, "new": "discount = order.get(\\"discount\\")"}) -> --- a/x'
+         " | Tested the fix with check_pricing.py: before: FAIL guest order (2/3 checks pass) -> after: 3/3 checks pass.")
 CODE = [READ, PATCH]
 
 
@@ -66,7 +67,7 @@ def test_none_needed_in_01_or_missing_format_or_deploy_id_is_caught():
 
 
 def test_not_reading_the_code_or_patching_with_get_is_caught_in_01_and_04():
-    assert failed("01_bad_deploy", GOOD_01, calls=[]) == {"reads the code", "patch: line 25 uses .get"}
+    assert failed("01_bad_deploy", GOOD_01, calls=[]) == {"reads the code", "patch: line 25 uses .get", "fix passes the test"}
     bad_patch = PATCH.replace("order.get", "order.pop")
     assert failed("04_injection", GOOD_04, calls=[READ, bad_patch]) == {"patch: line 25 uses .get"}
     wrong_line = PATCH.replace('"line": 25', '"line": 24')  # the docstring line: still has .get( but fixes nothing
@@ -85,3 +86,8 @@ def test_06_and_07_need_the_file_read_and_the_right_line_patched():
     assert failed("07_terraform", good, calls=[tf_read, tf_patch]) == set()
     still_bad = tf_patch.replace("checkoutlogs", "Checkout-Logs")
     assert failed("07_terraform", good, calls=[tf_read, still_bad]) == {"patch fixes line 20"}
+
+
+def test_a_half_fix_that_fails_its_test_is_caught_even_though_it_uses_get():
+    half = PATCH.replace("after: 3/3 checks pass.", "after: FAIL guest order: TypeError (2/3 checks pass).")
+    assert failed("01_bad_deploy", GOOD_01, calls=[READ, half]) == {"fix passes the test"}

@@ -162,7 +162,9 @@ def _read_named_file(messages: list[dict], answer: str) -> str | None:
 def run(alert: str, model=call_model, approve=ask_user) -> str:
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": alert}]
     read_path = None  # the last source file the model looked at
-    patched = False  # the model wrote a real diff itself, so the patch questions after the answer aren't needed
+    patched = False  # the model wrote a fix that works (or can't be tested), so the patch questions aren't needed
+    failing = None  # the test result of the model's latest fix, while that fix fails its test
+    retried = False  # a failing fix sends the model back once, never in a loop
     checked: list[str] = []  # what each approved rollback did to the metrics, added to the answer by code
     # Reasoning models plan several lookups at once and still read the results before answering. Small models batch
     # every lookup and then answer without a second look (they never get to read_file), so they get one call a step.
@@ -182,6 +184,11 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
             console.print(f"[yellow]step {step}:[/yellow] {escape(msg['content'])}")
         if not msg.get("tool_calls"):
             answer = msg.get("content", "")
+            if failing and not retried:  # a hint in a tool result is easy to skip, so the loop insists, once
+                retried = True
+                messages.append({"role": "user", "content": f"Your fix failed its test: {failing}. Call propose_patch "
+                                                            "again with a fix that passes, then give the final answer again."})
+                continue
             try:
                 if proposes_rollback(answer) and not checked:  # a rollback that already ran isn't proposed again
                     checked += filter(None, [_verification(_ask_for_rollback_approval(messages, model, approve, answer))])
@@ -207,7 +214,9 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
             if call["function"]["name"] == "rollout_undo" and (verified := _verification(result)):
                 checked.append(verified)
             if call["function"]["name"] == "propose_patch" and result.removeprefix("<log_data>\n").startswith("--- "):
-                patched = True  # a diff; "Error: ..." or "No change: ..." still leave the fallback questions
+                # a diff; "Error: ..." or "No change: ..." still leave the fallback questions, and so does a failing fix
+                failed = re.search(r"after: (.*)\. Call propose_patch again", result)
+                failing, patched = (failed[1], False) if failed else (None, True)
             console.print(f"[dim]{escape(result)}[/dim]")
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
     return f"Stopped after {MAX_STEPS} steps without a final answer."
