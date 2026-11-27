@@ -8,6 +8,7 @@ Set APP_PASSWORD to require a login (user name: reviewer).
 """
 import contextvars
 import ctypes
+import json
 import os
 import queue
 import re
@@ -16,6 +17,7 @@ import threading
 
 import gradio as gr
 import openai
+import pandas as pd
 
 from agent import config, loop
 from agent.diagnose import diagnose
@@ -35,6 +37,29 @@ PENDING: dict[str, dict] = {}  # browser session -> the approval it is waiting f
 def alert_card(name: str) -> str:
     s = config.scenario_info(name)
     return f"#### {s['title']}\n{s['text'].removeprefix('ALERT: ')}"
+
+
+def metric_chart(name: str, key: str) -> pd.DataFrame:
+    """One line per service over time, plus each deploy inside the time window as a vertical line: LinePlot has no
+    markers, so a deploy is its own series of two points at the same minute, at the bottom and the top of the chart."""
+    if name not in SCENARIOS:  # the value comes from the browser: never let it name another folder
+        return pd.DataFrame(columns=["time", "value", "series"])
+    folder = config.SCENARIOS_DIR / name
+    services = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))["services"]
+    rows = [{"time": p["ts"], "value": p[key], "series": svc} for svc, points in services.items() for p in points]
+    first, last, top = min(r["time"] for r in rows), max(r["time"] for r in rows), max(r["value"] for r in rows)
+    for d in json.loads((folder / "deploys.json").read_text(encoding="utf-8")):
+        if first <= d["time"] <= last:  # ISO times compare correctly as text
+            rows += [{"time": d["time"], "value": v, "series": f"deploy #{d['id']} ({d['service']})"} for v in (0, top)]
+    frame = pd.DataFrame(rows)
+    # Minutes after the window starts: a timestamp would be shifted into the viewer's time zone (the logs say UTC),
+    # and clock times as text crowd the axis and hide the deploy line.
+    frame["time"] = (pd.to_datetime(frame["time"]) - pd.to_datetime(first)).dt.total_seconds() / 60
+    return frame
+
+
+CHART_START = json.loads((config.SCENARIOS_DIR / SCENARIOS[0] / "metrics.json").read_text(encoding="utf-8")
+                         )["services"]["checkout"][0]["ts"][11:16]  # every scenario shares one window (gen_scenarios)
 
 
 def approval_text(command: str) -> str:
@@ -235,6 +260,12 @@ with gr.Blocks(title="Beagle") as demo:
                                 "Good ones to try: **02** (the recent deploy is a red herring), **04** (a prompt "
                                 "injection hidden in the logs), **05** (only metrics and traces show the cause).",
                                 elem_classes="hint")
+                    gr.Markdown("Dashboards: a spike right after a deploy isn't proof. Check which service moved.",
+                                elem_classes="hint")
+                    charts = [gr.LinePlot(metric_chart(SCENARIOS[0], key), x="time", y="value", color="series",
+                                          title=title, x_title=f"minutes after {CHART_START} UTC", y_title=" ", color_title=" ",
+                                          height=200)
+                              for key, title in (("error_rate_percent", "Error rate (%)"), ("p95_latency_ms", "p95 latency (ms)"))]
                 with gr.Column(scale=2):
                     status = gr.Markdown("**Ready.** Pick an incident and press **Investigate incident**.",
                                          elem_classes="status")
@@ -288,6 +319,7 @@ with gr.Blocks(title="Beagle") as demo:
                         elem_classes="result")
                     new_file = gr.Code(label="File", lines=18, visible=False)
     scenario.change(alert_card, scenario, alert)
+    scenario.change(lambda n: (metric_chart(n, "error_rate_percent"), metric_chart(n, "p95_latency_ms")), scenario, charts)
     run.click(investigate, scenario, [chatbot, status, approval_box, approval], concurrency_limit=4,
               show_progress="hidden")  # the status line says what is happening
     yes.click(approve_clicked)

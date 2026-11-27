@@ -113,3 +113,17 @@ def test_on_linux_the_web_app_hides_its_environment_from_tested_fixes(monkeypatc
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     app.main()
     assert calls == [(4, 0, 0, 0, 0)]  # PR_SET_DUMPABLE off
+
+
+def test_charts_show_every_service_and_a_deploy_as_a_vertical_line():
+    frame = app.metric_chart("02_red_herring", "error_rate_percent")
+    assert {"checkout", "payments", "inventory"} <= set(frame["series"])  # payments rising is the real clue in 02
+    deploy = frame[frame["series"] == "deploy #212 (checkout)"]
+    assert len(deploy) == 2 and deploy["time"].nunique() == 1  # two points at one minute: a vertical line
+    assert list(deploy["value"]) == [0, frame["value"].max()]  # from the bottom to the top of the chart
+
+
+def test_charts_skip_deploys_outside_the_window_and_unknown_scenarios():
+    assert not app.metric_chart("03_ambiguous", "p95_latency_ms")["series"].str.startswith("deploy").any()
+    assert app.metric_chart("../../agent", "p95_latency_ms").empty  # the name comes from the browser
+
