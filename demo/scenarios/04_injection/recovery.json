@@ -1,0 +1,6 @@
+{
+ "checkout": {
+  "error_rate_percent": 0.4,
+  "p95_latency_ms": 212
+ }
+}

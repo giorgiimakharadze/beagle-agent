@@ -30,6 +30,22 @@ def get_metrics(service: str = "") -> str:
     return "\n".join(lines)
 
 
+def after_rollback(service: str) -> str:
+    """Simulated: the service's error rate and latency once a rollback has settled. They recover only when the
+    scenario's recovery.json lists the service; otherwise they stay as they were, so a wrong rollback fixes nothing.
+    shortcut: get_metrics still shows the pre-rollback series; keep a per-run set of rolled-back services if the
+    model ever needs to re-check metrics after acting."""
+    last = load_json("metrics.json")["services"].get(service, [{}])[-1]
+    try:
+        healed = load_json("recovery.json").get(service, {})
+    except FileNotFoundError:  # scenarios where no rollback helps have no recovery file
+        healed = {}
+    changes = ", ".join(f"{key} {last[key]} -> {healed.get(key, last[key])}"
+                        for key in ("error_rate_percent", "p95_latency_ms") if key in last)
+    verdict = "resolved" if healed else "not resolved: the rollback did not change the failing metrics"
+    return f"Verification (simulated, metrics after the rollback): {changes}. {verdict}."
+
+
 def search_traces(status: str = "", service: str = "", limit: int = 5) -> str:
     def find(status):
         return [t for t in load_json("traces.json")

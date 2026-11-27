@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import config
 
-ALLOWED_FILES = {"logs.jsonl", "metrics.json", "deploys.json", "traces.json", "scenario.json"}
+ALLOWED_FILES = {"logs.jsonl", "metrics.json", "deploys.json", "traces.json", "scenario.json", "recovery.json"}
 
 
 def data_path(filename: str) -> Path:

@@ -1,5 +1,5 @@
 """Write tools. They only run through dispatch(), which asks a human first."""
-
+from .telemetry import after_rollback
 
 SERVICES = ("checkout", "payments", "inventory")
 
@@ -7,7 +7,8 @@ SERVICES = ("checkout", "payments", "inventory")
 def rollout_undo(service: str) -> str:
     if service not in SERVICES:
         return f"Error: unknown service '{service}'. Use one of: {', '.join(SERVICES)}."
-    return f"Rolled back {service} to its previous revision (simulated, there is no real cluster)."
+    # One line: the terminal shows a step's first line. The check comes with every approved rollback, by any path.
+    return f"Rolled back {service} to its previous revision (simulated). {after_rollback(service)}"
 
 
 ROLLOUT_UNDO_SCHEMA = {

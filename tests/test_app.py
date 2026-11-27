@@ -95,3 +95,9 @@ def test_a_cloud_key_without_a_password_refuses_to_start(monkeypatch):
     monkeypatch.delenv("APP_PASSWORD")
     app.main()  # local model, no key: an open page is fine
     assert launched[1]["auth"] is None
+
+
+def test_the_result_shows_what_the_action_did():
+    shown = format_result("Root cause: #212\nProposed action: roll back checkout\nAfter the action: checkout rolled back "
+                          "(simulated): error_rate_percent 18.2 -> 0.4. resolved.")
+    assert "**After the action:** Checkout rolled back (simulated): error_rate_percent 18.2 -> 0.4. resolved." in shown

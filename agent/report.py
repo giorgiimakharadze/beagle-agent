@@ -8,7 +8,8 @@ STEPS = {  # what each tool call means, in words a reviewer reads at a glance
 }
 
 RESULT_FIELDS = {  # the agent's six answer lines, in reading order, with names a reviewer understands
-    "Root cause": "What went wrong", "Proposed action": "Recommended action", "Evidence": "Evidence",
+    "Root cause": "What went wrong", "Proposed action": "Recommended action",
+    "After the action": "After the action", "Evidence": "Evidence",
     "Confidence": "Confidence", "Deploy match": "Caused by a recent deploy?", "One clear cause": "Single clear cause?",
 }
 
@@ -20,7 +21,7 @@ def step_title(n: int, name: str, args: dict) -> str:
 
 def format_result(text: str) -> str:
     """The six-line answer as a short report: cause and action first, friendly names, any extra notes last."""
-    parts = re.split(r"(?mi)^\s*(deploy match|one clear cause|root cause|evidence|confidence|proposed action):", text)
+    parts = re.split(r"(?mi)^\s*(deploy match|one clear cause|root cause|evidence|confidence|proposed action|after the action):", text)
     if len(parts) < 3:  # not in the six-line format: show it as it came
         return "### Result\n" + text.strip()
     found = {key.capitalize(): value.strip() for key, value in zip(parts[1::2], parts[2::2])}

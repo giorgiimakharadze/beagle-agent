@@ -108,7 +108,7 @@ def _run_tool_call(call: dict, approve) -> str:
     return dispatch(name, args, approve)
 
 
-def _ask_for_rollback_approval(messages: list[dict], model, approve, answer: str) -> None:
+def _ask_for_rollback_approval(messages: list[dict], model, approve, answer: str) -> str | None:
     """The small model writes rollbacks as text and ignores tool_choice, so take the service from its answer
     (or ask which one it means) and make the rollout_undo call ourselves, through the approval gate."""
     named = [s for s in SERVICES if s in answer.lower()]
@@ -119,7 +119,16 @@ def _ask_for_rollback_approval(messages: list[dict], model, approve, answer: str
         reply = (model(messages).get("content") or "").lower()
         service = next((s for s in SERVICES if s in reply), None)
     if service:
-        console.print(f"[dim]{escape(dispatch('rollout_undo', {'service': service}, approve))}[/dim]")
+        result = dispatch('rollout_undo', {'service': service}, approve)
+        console.print(f"[dim]{escape(result)}[/dim]")
+        return result
+    return None
+
+
+def _verification(result: str | None) -> str | None:
+    """The simulated check an approved rollout_undo returns, as one line for the answer (None if denied or failed)."""
+    found = re.search(r"Rolled back (\w+).*?Verification \(simulated, metrics after the rollback\): (.*)", result or "")
+    return f"{found[1]} rolled back (simulated): {found[2].strip()}" if found else None
 
 
 def _ask_for_patch(messages: list[dict], model, path: str, answer: str = "") -> None:
@@ -154,6 +163,7 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": alert}]
     read_path = None  # the last source file the model looked at
     patched = False  # the model wrote a real diff itself, so the patch questions after the answer aren't needed
+    checked: list[str] = []  # what each approved rollback did to the metrics, added to the answer by code
     # Reasoning models plan several lookups at once and still read the results before answering. Small models batch
     # every lookup and then answer without a second look (they never get to read_file), so they get one call a step.
     parallel = bool(os.environ.get("LLM_REASONING_EFFORT"))
@@ -173,14 +183,16 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
         if not msg.get("tool_calls"):
             answer = msg.get("content", "")
             try:
-                if proposes_rollback(answer):
-                    _ask_for_rollback_approval(messages, model, approve, answer)
+                if proposes_rollback(answer) and not checked:  # a rollback that already ran isn't proposed again
+                    checked += filter(None, [_verification(_ask_for_rollback_approval(messages, model, approve, answer))])
                 if not patched:
                     read_path = read_path or _read_named_file(messages, answer)
                     if read_path:
                         _ask_for_patch(messages, model, read_path, answer)
             except Exception as e:  # e.g. context overflow: a failed follow-up must not lose the finished answer
                 console.print(f"[red]Follow-up failed: {escape(str(e))}[/red]")
+            if checked:
+                answer = f"{answer.rstrip()}\nAfter the action: {'; '.join(checked)}"
             return answer
         for call in msg["tool_calls"]:
             if len(msg["tool_calls"]) > 1 and TOOLS.get(call["function"]["name"], {}).get("write"):
@@ -192,6 +204,8 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
                 result = _run_tool_call(call, approve)
             if call["function"]["name"] == "read_file" and not result.removeprefix("<log_data>\n").startswith("Error"):
                 read_path = next(iter(re.findall(r'"path":\s*"([^"]+)"', call["function"]["arguments"])), read_path)
+            if call["function"]["name"] == "rollout_undo" and (verified := _verification(result)):
+                checked.append(verified)
             if call["function"]["name"] == "propose_patch" and result.removeprefix("<log_data>\n").startswith("--- "):
                 patched = True  # a diff; "Error: ..." or "No change: ..." still leave the fallback questions
             console.print(f"[dim]{escape(result)}[/dim]")
