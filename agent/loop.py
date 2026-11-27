@@ -147,6 +147,7 @@ def _read_named_file(messages: list[dict], answer: str) -> str | None:
 def run(alert: str, model=call_model, approve=ask_user) -> str:
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": alert}]
     read_path = None  # the last source file the model looked at
+    patched = False  # the model wrote a real diff itself, so the patch questions after the answer aren't needed
     for step in range(1, MAX_STEPS + 1):
         msg = model(messages)
         # One call per step: the small model batches every lookup, then answers without a second look (it never
@@ -165,9 +166,10 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
             try:
                 if proposes_rollback(answer):
                     _ask_for_rollback_approval(messages, model, approve, answer)
-                read_path = read_path or _read_named_file(messages, answer)
-                if read_path:
-                    _ask_for_patch(messages, model, read_path, answer)
+                if not patched:
+                    read_path = read_path or _read_named_file(messages, answer)
+                    if read_path:
+                        _ask_for_patch(messages, model, read_path, answer)
             except Exception as e:  # e.g. context overflow: a failed follow-up must not lose the finished answer
                 console.print(f"[red]Follow-up failed: {escape(str(e))}[/red]")
             return answer
@@ -175,6 +177,8 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
             result = _run_tool_call(call, approve)
             if call["function"]["name"] == "read_file" and not result.removeprefix("<log_data>\n").startswith("Error"):
                 read_path = next(iter(re.findall(r'"path":\s*"([^"]+)"', call["function"]["arguments"])), read_path)
+            if call["function"]["name"] == "propose_patch" and result.removeprefix("<log_data>\n").startswith("--- "):
+                patched = True  # a diff; "Error: ..." or "No change: ..." still leave the fallback questions
             console.print(f"[dim]{escape(result)}[/dim]")
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
     return f"Stopped after {MAX_STEPS} steps without a final answer."

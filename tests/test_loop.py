@@ -322,3 +322,18 @@ def test_a_request_blocked_by_the_providers_content_filter_gets_a_plain_answer(m
 
     monkeypatch.setattr(loop, "OpenAI", FakeClient)
     assert loop.call_model([], tools=False) == {"content": loop.BLOCKED}
+
+
+def test_no_patch_questions_when_the_model_already_wrote_a_real_patch():
+    patch = tool_call(name="propose_patch", arguments='{"path": "checkout/pricing.py", "line": 25, '
+                                                      '"new": "discount = order.get(\\"discount\\")"}')
+    model = scripted(patch, {"content": "Root cause: KeyError at checkout/pricing.py:25"})
+    assert loop.run("alert", model) == "Root cause: KeyError at checkout/pricing.py:25"
+    assert len(model.seen) == 2  # the patch step and the answer: no "which line?" question afterwards
+
+
+def test_a_failed_patch_still_gets_the_patch_questions():
+    bad = tool_call(name="propose_patch", arguments='{"path": "checkout/pricing.py", "line": 999, "new": "x"}')
+    model = scripted(bad, {"content": "Root cause: KeyError at checkout/pricing.py:25"}, {"content": "no idea"})
+    loop.run("alert", model)
+    assert "Which line number of checkout/pricing.py" in model.seen[2][-1]["content"]  # the fallback asked
