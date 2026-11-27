@@ -55,3 +55,18 @@ def test_propose_patch_rejects_a_bad_line_and_no_ops():
     assert propose_patch("checkout/pricing.py", 9999, "x").startswith("Error:")
     same = 'discount = order["discount"]'
     assert propose_patch("checkout/pricing.py", 25, same).startswith("No change")
+
+
+def test_propose_patch_replaces_a_range_with_several_lines_and_indents_them():
+    fix = 'discount = order.get("discount")\nif not discount:\n    return subtotal'  # written from column 0
+    diff = propose_patch("checkout/pricing.py", 25, fix)  # no end_line: replaces line 25, adds two lines
+    assert '-    discount = order["discount"]' in diff
+    assert '+    discount = order.get("discount")' in diff and "+    if not discount:" in diff
+    assert "+        return subtotal" in diff  # the nested line keeps its extra indentation
+    two = propose_patch("checkout/pricing.py", 25, "    discount = order.get('discount') or {}", end_line=26)
+    assert '-    if discount["type"] == "percent":' in two  # line 26 was replaced too
+
+
+def test_propose_patch_rejects_a_bad_range():
+    assert propose_patch("checkout/pricing.py", 26, "x", end_line=25).startswith("Error:")  # end before start
+    assert propose_patch("checkout/pricing.py", 25, "x", end_line=9999).startswith("Error:")  # past the file

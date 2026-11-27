@@ -13,14 +13,17 @@ def read_file(path: str) -> str:
     return "\n".join(shown + more)
 
 
-def propose_patch(path: str, line: int, new: str) -> str:
-    """Replace one line (numbers as shown by read_file). A line the model sends without indentation keeps the old one."""
+def propose_patch(path: str, line: int, new: str, end_line: int | None = None) -> str:
+    """Replace lines line..end_line (numbers as shown by read_file; one line without end_line) with new, which may
+    hold several lines. Code sent without indentation gets the replaced line's indentation on every line."""
     lines = source_path(path).read_text(encoding="utf-8").splitlines()
     n = int(line)
-    if not 1 <= n <= len(lines):
-        return f"Error: line must be between 1 and {len(lines)}."
+    end = n if end_line is None else int(end_line)
+    if not 1 <= n <= end <= len(lines):
+        return f"Error: lines must be between 1 and {len(lines)}, and end_line can't come before line."
     old = lines[n - 1]
-    patched = lines[:n - 1] + [new if new[:1].isspace() else old[:len(old) - len(old.lstrip())] + new] + lines[n:]
+    indent = "" if new[:1].isspace() else old[:len(old) - len(old.lstrip())]
+    patched = lines[:n - 1] + [indent + part if part else part for part in new.splitlines() or [""]] + lines[end:]
     diff = difflib.unified_diff(lines, patched, f"a/{path}", f"b/{path}", lineterm="")
     return "\n".join(diff) or "No change: the new line is the same as the old one."
 
@@ -47,8 +50,10 @@ PROPOSE_PATCH_SCHEMA = {
             "type": "object",
             "properties": {
                 "path": {"type": "string", "description": "e.g. checkout/pricing.py"},
-                "line": {"type": "integer", "description": "Line number to replace, as shown by read_file"},
-                "new": {"type": "string", "description": "The new text for that line"},
+                "line": {"type": "integer", "description": "First line to replace, as shown by read_file"},
+                "end_line": {"type": "integer", "description": "Last line to replace (default: line). Use it for "
+                                                               "fixes that span or add several lines"},
+                "new": {"type": "string", "description": "The replacement code; may contain several lines"},
             },
             "required": ["path", "line", "new"],
         },
