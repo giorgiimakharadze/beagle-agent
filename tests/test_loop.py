@@ -357,7 +357,8 @@ def test_reasoning_models_run_every_lookup_from_one_reply_but_not_a_write(monkey
     assert [c["id"] for c in assistant["tool_calls"]] == ["c1", "c2", "c3"]  # nothing trimmed from the history
     assert deploys["content"].startswith("<log_data>") and "KeyError" in logs["content"]  # both lookups ran
     assert write["content"].startswith("Not run: ask for a write action on its own")  # every ID answered
-    assert asked == [] and '"tool": "rollout_undo"' in (tmp_path / "audit.jsonl").read_text()  # not run, but logged
+    audit = (tmp_path / "audit.jsonl").read_text()
+    assert asked == [] and '"approval": "not run: sent together with other calls"' in audit  # logged, never "denied"
 
 
 def test_an_approved_correct_rollback_reports_recovery_and_is_not_asked_twice():
@@ -376,6 +377,14 @@ def test_a_wrong_rollback_by_the_text_path_reports_no_recovery(monkeypatch):
     answer = loop.run("alert", model, approve=lambda cmd: True)
     assert "After the action: checkout rolled back (simulated): error_rate_percent 15.4 -> 15.4" in answer
     assert answer.endswith("not resolved: the rollback did not change the failing metrics.")
+
+
+def test_a_denied_rollback_call_is_not_asked_again_when_the_answer_still_proposes_it():
+    asked = []
+    model = scripted(tool_call("rollout_undo", '{"service": "checkout"}'),
+                     {"content": "Proposed action: Roll back checkout to #211."})
+    loop.run("alert", model, approve=lambda cmd: asked.append(cmd) or False)
+    assert asked == ["rollout_undo(service='checkout')"]  # one question, one answer
 
 
 def test_a_denied_rollback_adds_no_after_the_action_line():

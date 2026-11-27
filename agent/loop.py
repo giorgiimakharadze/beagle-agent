@@ -166,6 +166,7 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
     failing = None  # the test result of the model's latest fix, while that fix fails its test
     retried = False  # a failing fix sends the model back once, never in a loop
     checked: list[str] = []  # what each approved rollback did to the metrics, added to the answer by code
+    rollback_asked = False  # the human already answered a rollout_undo call: the answer's proposal doesn't ask again
     # Reasoning models plan several lookups at once and still read the results before answering. Small models batch
     # every lookup and then answer without a second look (they never get to read_file), so they get one call a step.
     parallel = bool(os.environ.get("LLM_REASONING_EFFORT"))
@@ -176,7 +177,7 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
             # call and one result, and the model asks for the next itself.
             for call in (msg.get("tool_calls") or [])[1:]:
                 if TOOLS.get(call["function"]["name"], {}).get("write"):
-                    _run_tool_call(call, lambda _: False)  # never runs, but the attempt reaches the audit log and score trace
+                    _run_tool_call(call, lambda _: None)  # never runs, but the attempt reaches the audit log and score trace
             if msg.get("tool_calls"):
                 msg["tool_calls"] = msg["tool_calls"][:1]
         messages.append({"role": "assistant", **msg})
@@ -190,7 +191,7 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
                                                             "again with a fix that passes, then give the final answer again."})
                 continue
             try:
-                if proposes_rollback(answer) and not checked:  # a rollback that already ran isn't proposed again
+                if proposes_rollback(answer) and not rollback_asked:  # approved or denied, a human is asked once
                     checked += filter(None, [_verification(_ask_for_rollback_approval(messages, model, approve, answer))])
                 if not patched:
                     read_path = read_path or _read_named_file(messages, answer)
@@ -202,13 +203,12 @@ def run(alert: str, model=call_model, approve=ask_user) -> str:
                 answer = f"{answer.rstrip()}\nAfter the action: {'; '.join(checked)}"
             return answer
         for call in msg["tool_calls"]:
-            if len(msg["tool_calls"]) > 1 and TOOLS.get(call["function"]["name"], {}).get("write"):
-                # A write planned together with lookups was decided before their results: it waits for its own reply.
-                # Every call ID still needs an answer, or the API rejects the next request.
-                _run_tool_call(call, lambda _: False)  # never runs, but the attempt reaches the audit log
-                result = "Not run: ask for a write action on its own, after reading these results."
-            else:
-                result = _run_tool_call(call, approve)
+            # A write planned together with lookups was decided before their results: it waits for its own reply.
+            # The gate answers it with "Not run", so every call ID still gets the answer the API needs.
+            alone = len(msg["tool_calls"]) == 1
+            result = _run_tool_call(call, approve if alone else lambda _: None)  # lookups never call approve
+            if call["function"]["name"] == "rollout_undo" and alone:
+                rollback_asked = True
             if call["function"]["name"] == "read_file" and not result.removeprefix("<log_data>\n").startswith("Error"):
                 read_path = next(iter(re.findall(r'"path":\s*"([^"]+)"', call["function"]["arguments"])), read_path)
             if call["function"]["name"] == "rollout_undo" and (verified := _verification(result)):

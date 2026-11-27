@@ -34,10 +34,12 @@ def dispatch(name: str, args: dict, approve=ask_user) -> str:
     approval = "not needed"
     if tool["write"]:
         command = f"{name}({', '.join(f'{k}={v!r}' for k, v in args.items())})"
-        approval = "approved" if approve(command) else "denied"
-        if approval == "denied":
+        ok = approve(command)  # True, False, or None: the loop held it back and no human was asked
+        approval = "approved" if ok else "not run: sent together with other calls" if ok is None else "denied"
+        if not ok:
             _audit(name, args, approval)
-            return "Action denied by user"
+            return ("Not run: ask for a write action on its own, after reading these results." if ok is None
+                    else "Action denied by user")
 
     _audit(name, args, approval)
     try:
