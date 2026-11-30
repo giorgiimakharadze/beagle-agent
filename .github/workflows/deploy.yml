@@ -60,10 +60,16 @@ jobs:
 
       - name: Smoke check app URL (retry up to 2 minutes)
         env:
-          APP_URL: ${{ vars.APP_URL }}
+          RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+          CONTAINER_APP: ${{ vars.CONTAINER_APP }}
         run: |
           set -euo pipefail
-          url="${APP_URL}"
+          fqdn="$(az containerapp show --name "${CONTAINER_APP}" --resource-group "${RESOURCE_GROUP}" --query 'properties.configuration.ingress.fqdn' --output tsv)"
+          if [ -z "$fqdn" ]; then
+            echo "Container App ingress FQDN is empty"
+            exit 1
+          fi
+          url="https://${fqdn}"
           deadline=$((SECONDS + 120))
           until [ "$SECONDS" -ge "$deadline" ]; do
             status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$url" || true)
