@@ -17,6 +17,5 @@ output "github_settings" {
     ACR_NAME              = azurerm_container_registry.acr.name
     RESOURCE_GROUP        = azurerm_resource_group.rg.name
     CONTAINER_APP         = azurerm_container_app.app.name
-    APP_URL               = "https://${azurerm_container_app.app.ingress[0].fqdn}"
   }
 }
