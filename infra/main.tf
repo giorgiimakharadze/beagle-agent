@@ -122,4 +122,37 @@ resource "azurerm_container_app" "app" {
   }
 
   depends_on = [azurerm_role_assignment.acr_pull] # the pull right must exist before the first pull
+
+  lifecycle {
+    ignore_changes = [template[0].container[0].image] # the deploy workflow sets the image; apply must not undo it
+  }
+}
+
+# Continuous deployment: GitHub Actions logs in as this identity with OIDC, so no Azure password is stored in GitHub.
+resource "azurerm_user_assigned_identity" "deploy" {
+  name                = "${var.app_name}-deploy"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+}
+
+# Only jobs of this repo that run in the "production" environment (the one with your approval) get a token.
+resource "azurerm_federated_identity_credential" "github" {
+  name                      = "github-production"
+  user_assigned_identity_id = azurerm_user_assigned_identity.deploy.id
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = "https://token.actions.githubusercontent.com"
+  subject                   = "repo:${var.github_repo}:environment:production"
+}
+
+resource "azurerm_role_assignment" "deploy_push" {
+  scope                = azurerm_container_registry.acr.id
+  role_definition_name = "AcrPush" # push images; Contributor alone can't
+  principal_id         = azurerm_user_assigned_identity.deploy.principal_id
+}
+
+# The resource group, not the subscription: an app update also touches its environment and identity, which live here.
+resource "azurerm_role_assignment" "deploy_update" {
+  scope                = azurerm_resource_group.rg.id
+  role_definition_name = "Contributor"
+  principal_id         = azurerm_user_assigned_identity.deploy.principal_id
 }

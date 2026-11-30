@@ -24,6 +24,12 @@ variable "image_tag" {
   description = "The image to run: the commit ID it was built from (git rev-parse --short HEAD)."
 }
 
+variable "github_repo" {
+  type        = string
+  default     = "giorgiimakharadze/beagle-agent"
+  description = "owner/name of the repo whose deploy workflow may log in to Azure."
+}
+
 variable "llm_url" {
   type    = string
   default = "https://beagle-resource.services.ai.azure.com/openai/v1/"
