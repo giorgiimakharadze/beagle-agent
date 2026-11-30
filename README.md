@@ -169,7 +169,7 @@ environment variables and are stored as Container App secrets:
 $env:ARM_SUBSCRIPTION_ID = (az account show --query id -o tsv)
 $env:TF_VAR_llm_api_key  = "<Foundry key>"
 $env:TF_VAR_app_password = "<reviewer password, 8+ characters>"
-cd infra; terraform init; terraform apply -target=azurerm_container_registry.acr; cd ..
+cd infra; terraform init; terraform apply '-target=azurerm_container_registry.acr'; cd ..
 . .\scripts\build_push.ps1          # builds locally, pushes, sets TF_VAR_image_tag
 cd infra; terraform apply           # prints the URL
 ```
