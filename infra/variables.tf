@@ -25,9 +25,11 @@ variable "image_tag" {
 }
 
 variable "github_repo" {
-  type        = string
-  default     = "giorgiimakharadze/beagle-agent"
-  description = "owner/name of the repo whose deploy workflow may log in to Azure."
+  type = string
+  # GitHub puts the owner's and repo's permanent IDs in the token (owner@id/repo@id), so a repo that later takes
+  # the same name can't log in. Copy it from the "subject" in a failed login if the repo ever moves.
+  default     = "giorgiimakharadze@180860416/beagle-agent@1472232473"
+  description = "owner@id/name@id of the repo whose deploy workflow may log in to Azure, as GitHub's token names it."
 }
 
 variable "llm_url" {
